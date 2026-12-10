@@ -1504,7 +1504,7 @@ async function loadEvents() {
   { const n = new Date(), sig = () => [atHome(n), atHome(addDays(n, 1)), +arrivalFor(nextWorkday(n)).at, +arrivalFor(n).at, freeReason(n), freeReason(addDays(n, 1))].join('|');
     const before = sig(); D.events = ev;
     if (sig() !== before) { gCache = null; loadCommute(); loadTransit(); } sendPlan(); }
-  if (errs.length) $('#eErr').textContent = 'Nicht geladen – ' + errs.join(' · ');
+  if (errs.length) $('#eErr').textContent = (errs.every(x => /endet am/.test(x)) ? 'Hinweis – ' : 'Nicht geladen – ') + errs.join(' · ');
   $('#eHint').textContent = cals.length || wTxt ? '' : 'Tipp: Unter Einstellungen deinen Kalender (ICS-Link) und die Abfuhrkalender-Datei eintragen.';
   renderEvents();
 }
@@ -2249,6 +2249,7 @@ let sheetSec = null;
 function openSheet(key) {
   const sec = $('#sec-' + key); if (!sec) return;
   sec.classList.remove('closed', 'compact');
+  $('#sheetBody .statcard')?.remove();
   $('#sheetBody').appendChild(sec); sheetSec = sec;
   $('#sheet').showModal(); $('#sheetBody').scrollTop = 0;
   refreshMaps(sec);
@@ -2288,7 +2289,7 @@ $('#stampBtn').addEventListener('click', () => srcIssues().length ? openStatus()
 { const mo = new MutationObserver(updateStamp); SRC.forEach(([id]) => $('#' + id) && mo.observe($('#' + id), {childList: true, characterData: true, subtree: true})); }
 $('#sheetClose').addEventListener('click', () => $('#sheet').close());
 $('#sheet').addEventListener('click', e => { if (e.target === $('#sheet')) $('#sheet').close(); });
-$('#sheet').addEventListener('close', () => { if (sheetSec) { $('#colA').appendChild(sheetSec); sheetSec = null; } });
+$('#sheet').addEventListener('close', () => { $('#sheetBody .statcard')?.remove(); if (sheetSec) { $('#colA').appendChild(sheetSec); sheetSec = null; } });
 // alte Kachel-Sprünge öffnen jetzt das Blatt
 openCard = key => openSheet(key);
 
