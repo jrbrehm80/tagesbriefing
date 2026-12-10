@@ -723,6 +723,7 @@ body[data-dark="1"] .primary,body[data-dark="1"] .daychips button[aria-pressed=t
         <textarea id="sJson" rows="5" placeholder="Hier exportierte Einstellungen einfügen"></textarea>
         <div class="rowbtns"><button type="button" id="bExport">Exportieren &amp; kopieren</button><button type="button" id="bImport">Importieren</button></div>
       </div>
+      <p class="small mute">Version <span id="appVer"></span></p>
     </section>
 
   </div>
@@ -2286,6 +2287,8 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
+const APP_VERSION = '2026-12-10.6';
+$('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
   const out = SRC.map(([id, name, key]) => ({name, key, msg: ($('#' + id)?.textContent || '').trim()})).filter(x => x.msg);
@@ -2301,7 +2304,7 @@ function updateStamp() {
 function openStatus() {
   const L = srcIssues();
   if (sheetSec) { $('#colA').appendChild(sheetSec); sheetSec = null; }
-  $('#sheetBody').innerHTML = `<section class="card statcard"><div class="chead"><h2>Systemstatus</h2></div>
+  $('#sheetBody').innerHTML = `<section class="card statcard"><div class="chead"><h2>Systemstatus</h2></div><p class="small mute" style="margin:0">Version ${APP_VERSION}</p>
     <ul class="statl">${SRC.map(([id, name]) => { const m = L.find(x => x.name === name); return `<li class="${m ? 'bad' : 'ok'}"><i></i><span><b>${name}</b>${m ? `<small>${esc(m.msg)}</small>` : '<small>läuft</small>'}</span></li>`; }).join('')}
     ${syncPull.err ? `<li class="bad"><i></i><span><b>Abgleich (Worker)</b><small>${esc(syncPull.err)}</small></span></li>` : ''}</ul>
     <div class="statb"><button type="button" class="ghost" id="stReload">Alles neu laden</button><button type="button" class="ghost" id="stSet">Einstellungen</button></div></section>`;
