@@ -1,0 +1,2035 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#5b7fd6">
+<title>Tagesbriefing</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* FARBKONZEPT – der Himmel bestimmt die Seite
+   Morgen: Dämmerung (Apricot → Taubenblau) · Mittag: klarer Himmel (Himmelblau → Kobalt)
+   Nachmittag: tiefe Sonne (Bernstein → Kupfer) · Abend: Abendrot (Rosé → Violett, dunkel) · Nacht: Nachtblau (dunkel)
+   Ampelfarben bleiben immer gleich. Gestaltung: ruhige Flächen, eine Akzentfarbe, klare Symbole, große Kennzahlen. */
+:root{--ok:#0f9d58;--warn:#e08a00;--bad:#e03a2f;--r:22px}
+/* Tageszeit färbt Kopf und Akzent; Hell/Dunkel ist davon unabhängig (Automatisch, Hell, Dunkel) */
+body[data-mode=morgen]{--s1:#f7a76c;--s2:#5b7fd6;--accL:#c4521c;--accD:#f39a62}
+body[data-mode=tag]{--s1:#4fa3ff;--s2:#1250c4;--accL:#1557d6;--accD:#72aeff}
+body[data-mode=nachmittag]{--s1:#f3b847;--s2:#c8622a;--accL:#b0561b;--accD:#f2ae55}
+body[data-mode=abend]{--s1:#e3607f;--s2:#38296f;--accL:#b83a63;--accD:#f490aa}
+body[data-mode=nacht]{--s1:#1d2c5e;--s2:#060914;--accL:#2f55c7;--accD:#8fb0ff}
+body,body[data-dark="0"]{--bg:#f2efeb;--card:#fff;--soft:#f5f1ec;--ink:#1d1a22;--mute:#6b6570;--line:#e9e2da;--acc:var(--accL);color-scheme:light;
+  --c-route:#2f5bd3;--c-wx:#c2581a;--c-fuel:#23804e;--c-run:#7044c6;--c-cal:#b4305f;--c-news:#556070}
+body[data-dark="1"]{--bg:#0c1017;--card:#151b26;--soft:#1c2433;--ink:#e9eef6;--mute:#97a3b6;--line:#243045;--acc:var(--accD);color-scheme:dark;
+  --c-route:#8fb0ff;--c-wx:#ffb066;--c-fuel:#6fe0a5;--c-run:#b9a2ff;--c-cal:#ff8fb4;--c-news:#a9b3c3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip;transition:background .8s;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+h1,h2,h3{margin:0;line-height:1.1;text-wrap:balance}
+button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:0;background:var(--soft);padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+a{color:inherit}
+.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mute{color:var(--mute)}.small{font-size:14px}.nowrap{white-space:nowrap}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-mode="morgen">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="gSun" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#ffe680"/><stop offset="1" stop-color="#ffa62b"/></radialGradient>
+    <linearGradient id="gCloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b3c1d5"/></linearGradient>
+    <linearGradient id="gCloudD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aab6c8"/><stop offset="1" stop-color="#6f7d93"/></linearGradient>
+    <linearGradient id="gMoon" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f2ff"/><stop offset="1" stop-color="#b9c3ef"/></linearGradient>
+    <linearGradient id="gDrop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cc0ff"/><stop offset="1" stop-color="#2f7cf6"/></linearGradient>
+    <linearGradient id="gBolt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe066"/><stop offset="1" stop-color="#ff9f1a"/></linearGradient>
+  </defs>
+  <symbol id="i-car" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".2" d="M3.5 15.2v-3l1.9-4.7A2.3 2.3 0 0 1 7.5 6h9a2.3 2.3 0 0 1 2.1 1.5l1.9 4.7v3a1.8 1.8 0 0 1-1.8 1.8H5.3a1.8 1.8 0 0 1-1.8-1.8z"/><path d="M3.5 15.2v-3l1.9-4.7A2.3 2.3 0 0 1 7.5 6h9a2.3 2.3 0 0 1 2.1 1.5l1.9 4.7v3a1.8 1.8 0 0 1-1.8 1.8H5.3a1.8 1.8 0 0 1-1.8-1.8zM4 12h16M6 17v2M18 17v2"/><circle fill="currentColor" stroke="none" cx="7.3" cy="14.3" r="1.1"/><circle fill="currentColor" stroke="none" cx="16.7" cy="14.3" r="1.1"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><circle fill="currentColor" fill-opacity=".2" cx="9" cy="8.5" r="3.5"/><path d="M9 2.5v1.2M3.8 8.5H2.6M5.2 4.7l.9.9M12.8 4.7l-.9.9"/><path fill="currentColor" fill-opacity=".2" d="M8 19.5h9.5a3.8 3.8 0 0 0 .4-7.6 5.2 5.2 0 0 0-10-.3A4 4 0 0 0 8 19.5z"/><path d="M8 19.5h9.5a3.8 3.8 0 0 0 .4-7.6 5.2 5.2 0 0 0-10-.3A4 4 0 0 0 8 19.5z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".2" d="M3.5 9.5h17V7a2 2 0 0 0-2-2h-13a2 2 0 0 0-2 2z"/><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><circle fill="currentColor" stroke="none" cx="8" cy="13.5" r="1"/><circle fill="currentColor" stroke="none" cx="12" cy="13.5" r="1"/><circle fill="currentColor" stroke="none" cx="16" cy="13.5" r="1"/><circle fill="currentColor" stroke="none" cx="8" cy="17" r="1"/><circle fill="currentColor" stroke="none" cx="12" cy="17" r="1"/></symbol>
+  <symbol id="i-bin" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".2" d="M5.5 8.5h13l-1.3 10.8a1.8 1.8 0 0 1-1.8 1.7H8.6a1.8 1.8 0 0 1-1.8-1.7z"/><path d="M5.5 8.5h13l-1.3 10.8a1.8 1.8 0 0 1-1.8 1.7H8.6a1.8 1.8 0 0 1-1.8-1.7zM4 8.5h16M9.5 8.5 10 5h4l.5 3.5M10.3 12v5M13.7 12v5"/></symbol>
+  <symbol id="i-news" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".2" d="M7 8h6v4.5H7z"/><path d="M5.5 20.5h13a2 2 0 0 0 2-2v-13a1 1 0 0 0-1-1h-12a1 1 0 0 0-1 1v13a2 2 0 0 1-2 2 2 2 0 0 1-2-2V10a1 1 0 0 1 1-1h2"/><path d="M7 8h6v4.5H7zM15.5 8.5h2M15.5 12h2M7 16h10.5"/></symbol>
+  <symbol id="i-train" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".2" d="M7 3.5h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3z"/><path d="M7 3.5h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3zM4 10.5h16M9.5 7h5M8 21l1.5-3.5M16 21l-1.5-3.5"/><circle fill="currentColor" stroke="none" cx="8" cy="14" r="1.1"/><circle fill="currentColor" stroke="none" cx="16" cy="14" r="1.1"/></symbol>
+  <symbol id="i-fuel" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".2" d="M6.5 7h6v3.5h-6z"/><path d="M4.5 20.5V5a1.5 1.5 0 0 1 1.5-1.5h7A1.5 1.5 0 0 1 14.5 5v15.5M3 20.5h13M6.5 7h6v3.5h-6zM14.5 9.5h1.5a1.5 1.5 0 0 1 1.5 1.5v5a1.2 1.2 0 0 0 2.4 0V8.5L17 5.5"/></symbol>
+  <symbol id="i-run" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".2" d="M3 17.5V14c0-.8.5-1.4 1.3-1.6l3.9-1 2.3-4.9a1 1 0 0 1 1.3-.5l1.7.7a1 1 0 0 1 .5 1.3l-.3.7c1 1.4 2.6 2.3 4.4 2.5l.9.1A2.5 2.5 0 0 1 21 13.8v3.7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M3 17.5V14c0-.8.5-1.4 1.3-1.6l3.9-1 2.3-4.9a1 1 0 0 1 1.3-.5l1.7.7a1 1 0 0 1 .5 1.3l-.3.7c1 1.4 2.6 2.3 4.4 2.5l.9.1A2.5 2.5 0 0 1 21 13.8v3.7a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM3 15.5h18M9.6 9.9l2 .9M8.7 12l2 .9"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12a8 8 0 0 1 14.3-4.9M18.5 3v4.2h-4.2M5.5 21v-4.2h4.2"/></symbol>
+  <symbol id="i-set" viewBox="0 0 24 24"><path d="M3.5 7h10M18.5 7h2M3.5 17h3M11.5 17h9"/><circle fill="currentColor" fill-opacity=".2" cx="16" cy="7" r="2.5"/><circle cx="16" cy="7" r="2.5"/><circle fill="currentColor" fill-opacity=".2" cx="9" cy="17" r="2.5"/><circle cx="9" cy="17" r="2.5"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 3.5 3.5 7 7 10.5M3.5 7h13.5M17 13.5l3.5 3.5-3.5 3.5M20.5 17H7"/></symbol>
+  <symbol id="i-nav" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".2" d="M12 3 19.5 20.5 12 16.8 4.5 20.5z"/><path d="M12 3 19.5 20.5 12 16.8 4.5 20.5z"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".2" d="M10.3 4.2a2 2 0 0 1 3.4 0l7.6 13a2 2 0 0 1-1.7 3H4.4a2 2 0 0 1-1.7-3z"/><path d="M10.3 4.2a2 2 0 0 1 3.4 0l7.6 13a2 2 0 0 1-1.7 3H4.4a2 2 0 0 1-1.7-3zM12 9.5v4"/><circle fill="currentColor" stroke="none" cx="12" cy="16.6" r="1.1"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle fill="currentColor" fill-opacity=".2" cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+  <symbol id="i-speak" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".2" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4zM15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect fill="currentColor" fill-opacity=".2" x="6" y="6" width="12" height="12" rx="2.5"/><rect x="6" y="6" width="12" height="12" rx="2.5"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle fill="currentColor" fill-opacity=".2" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="8.5"/><path d="m8.3 12.2 2.5 2.5 4.9-5"/></symbol>
+  <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/></symbol>
+  <symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M3 19h18M7 19a5 5 0 0 1 10 0M12 3v6M9 6l3-3 3 3M4.5 13.5l1.5 1M19.5 13.5l-1.5 1"/></symbol>
+  <symbol id="i-sunset" viewBox="0 0 24 24"><path d="M3 19h18M7 19a5 5 0 0 1 10 0M12 3v6M9 6l3 3 3-3M4.5 13.5l1.5 1M19.5 13.5l-1.5 1"/></symbol>
+  <symbol id="i-moonrise" viewBox="0 0 24 24"><path d="M3 20h18M15.5 16A5 5 0 1 1 10 9.6a4 4 0 0 0 5.5 6.4zM18 4v6M15.5 6.5 18 4l2.5 2.5"/></symbol>
+  <symbol id="i-moonset" viewBox="0 0 24 24"><path d="M3 20h18M15.5 16A5 5 0 1 1 10 9.6a4 4 0 0 0 5.5 6.4zM18 4v6M15.5 7.5 18 10l2.5-2.5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".2" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path fill="currentColor" stroke="none" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></symbol>
+  <symbol id="i-shirt" viewBox="0 0 24 24"><path d="M8 3.5 4 5.5l-2 6 3 1 1-3v11h12v-11l1 3 3-1-2-6-4-2a4 4 0 0 1-8 0z"/></symbol>
+  <symbol id="i-jacket" viewBox="0 0 24 24"><path d="M8 3.5 4 5.5l-2 6 3 1 1-3v11h5.5V6.5M16 3.5l4 2 2 6-3 1-1-3v11h-5.5V6.5M8 3.5c1 2 2.4 3 4 3s3-1 4-3"/></symbol>
+  <symbol id="i-glove" viewBox="0 0 24 24"><path d="M7 21v-8L5 9a1.5 1.5 0 0 1 2.5-1.6L9 10V4a1.5 1.5 0 0 1 3 0v6-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v9c0 4-2 7-5 7z"/></symbol>
+  <symbol id="i-cap" viewBox="0 0 24 24"><path d="M4 15a8 8 0 0 1 16 0zM2.5 15h19M12 7V5"/></symbol>
+  <symbol id="i-lamp" viewBox="0 0 24 24"><circle cx="9" cy="12" r="4"/><path d="M13 12h2.5M17 8l4-2M17 12h4.5M17 16l4 2"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+</svg>
+
+<style>
+.hero{padding:clamp(16px,3vw,36px) max(4vw,16px) 84px;color:#fff;background:linear-gradient(150deg,var(--s1),var(--s2));transition:background 1s;position:relative;overflow:hidden}
+.hwrap{max-width:1440px;margin:auto;position:relative}
+.htop{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.hero h1{font-size:clamp(17px,1.8vw,20px);font-weight:600;opacity:.95}
+.headline{margin:14px 0 0;font-size:clamp(26px,3.4vw,40px);font-weight:800;line-height:1.1;letter-spacing:-.02em;max-width:26ch;text-wrap:balance}
+.headline:empty{display:none}
+.tiles,.todo{display:none!important}
+.hero .date{font-size:15px;opacity:.9;margin-top:6px}
+.hbtn{display:flex;gap:8px;flex:none}
+.hbtn button .i{width:24px;height:24px}.hbtn button{width:46px;min-height:46px;padding:0;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.25)}
+.hbtn button:hover{background:rgba(255,255,255,.3)}
+#arc{width:clamp(150px,16vw,210px);aspect-ratio:340/200;margin-left:auto;flex:none;align-self:center}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:clamp(18px,3vw,30px)}
+.tile{display:block;width:100%;text-align:left;color:#fff;font-weight:400;min-height:0;cursor:pointer;transition:background .2s,transform .2s;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:18px;padding:14px 16px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.tile:hover{background:rgba(255,255,255,.24)}.tile:active{transform:scale(.98)}
+.tile:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tile .k{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;opacity:.92}
+.tile .k{gap:9px}.tile .k .i{width:26px;height:26px;padding:4px;border-radius:9px;background:rgba(255,255,255,.2);box-sizing:content-box;stroke-width:1.6}
+.tile .v{font-size:clamp(22px,2.6vw,30px);font-weight:800;letter-spacing:-.02em;line-height:1.1;margin-top:6px;overflow-wrap:anywhere}
+.tile .s{font-size:13px;opacity:.88;margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.alertline{display:flex;gap:8px;align-items:center;margin-top:12px;padding:10px 14px;border-radius:14px;background:rgba(0,0,0,.22);font-weight:600;font-size:15px}
+.alertline:empty{display:none}
+.todo{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.todo:empty{display:none}
+.todo .tl{width:100%;font-size:13px;font-weight:700;opacity:.92}
+.todo button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px 0 10px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#fff;font-size:14px;font-weight:600;transition:opacity .2s}
+.todo button .i{width:20px;height:20px}
+.todo button[aria-pressed=true]{opacity:.55;text-decoration:line-through}
+@media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#arc{display:none}}
+.astro{display:none}
+@media(max-width:600px){.astro{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:13px;font-weight:600;opacity:.92}.astro span{display:inline-flex;align-items:center;gap:4px}.astro .i{width:17px;height:17px;stroke-width:1.9}.astro svg.mph{width:14px;height:14px}}
+
+.hero .date .ds{display:none}
+.hero .date .fr{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.2);font-size:12px;font-weight:600;vertical-align:1px}
+@media(max-width:600px){
+  .hero{padding-top:14px}
+  .htop{align-items:center}
+  .hero h1{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+  .hero .date{margin-top:2px;font-size:17px;font-weight:700;opacity:1;white-space:nowrap}
+  .hero .date .dl{display:none}.hero .date .ds{display:inline}
+  .hero .date .fr{display:table;margin:6px 0 0}
+  .hbtn{gap:0;padding:3px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+  .hbtn button{width:38px;min-height:38px;background:transparent;border:0}
+  .hbtn button .i{width:21px;height:21px}
+  .hbtn button:active{background:rgba(255,255,255,.25)}
+  .headline{margin-top:18px;font-size:27px;max-width:none}
+}
+@media(max-width:360px){.hbtn button{width:34px;min-height:34px}}
+
+.w .wxi{position:absolute;right:12px;top:34px;width:clamp(52px,30cqi,78px);height:clamp(52px,30cqi,78px);pointer-events:none}
+.w .wxi svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.12))}
+.uv{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.uv .sep{font-weight:inherit}
+@container (max-width:210px){.w .uv{display:flex;margin-top:3px}.w .uv .sep{display:none}}
+.w .clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.uv i{width:8px;height:8px;border-radius:50%;background:var(--u)}
+</style>
+<header class="hero">
+  <div class="hwrap">
+    <div class="htop">
+      <div>
+        <h1 id="greet">Guten Morgen</h1>
+        <div class="date" id="date"></div>
+        <div class="astro" id="astro"></div>
+      </div>
+      <svg id="arc" viewBox="0 0 340 170" aria-label="Sonnenstand"></svg>
+      <div class="hbtn">
+        <button id="btnTheme" aria-label="Darstellung: Automatisch" title="Darstellung: Automatisch"><svg class="i"><use href="#i-auto"/></svg></button>
+        <button id="btnSpeak" aria-label="Briefing vorlesen" title="Briefing vorlesen"><svg class="i"><use href="#i-speak"/></svg></button>
+        <button id="btnRefresh" aria-label="Aktualisieren" title="Aktualisieren"><svg class="i"><use href="#i-sync"/></svg></button>
+        <button id="btnSettings" aria-label="Einstellungen" title="Einstellungen"><svg class="i"><use href="#i-set"/></svg></button>
+      </div>
+    </div>
+    <div class="tiles">
+      <button class="tile" type="button" data-go="commute"><div class="k"><svg class="i"><use href="#i-car"/></svg><span id="tcK">Zur Arbeit</span></div><div class="v" id="tcV">–</div><div class="s" id="tcS"></div></button>
+      <button class="tile" type="button" data-go="weather"><div class="k"><svg class="i"><use href="#i-cloud"/></svg><span>Wetter</span></div><div class="v" id="twV">–</div><div class="s" id="twS"></div></button>
+      <button class="tile" type="button" data-go="events"><div class="k"><svg class="i"><use href="#i-cal"/></svg><span id="teK">Nächster Termin</span></div><div class="v" id="teV">–</div><div class="s" id="teS"></div></button>
+      <button class="tile" type="button" data-go="events"><div class="k"><svg class="i"><use href="#i-bin"/></svg><span id="txK">Abfuhr</span></div><div class="v" id="txV">–</div><div class="s" id="txS"></div></button>
+    </div>
+    <p class="headline" id="headline"></p>
+    <div class="alertline" id="alertline"></div>
+    <div class="todo" id="todo"></div>
+  </div>
+</header>
+
+<style>
+main{max-width:1440px;width:calc(100% - 2*max(4vw,16px));margin:-48px auto 20px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start;position:relative}
+main.two{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+main.two #colC{display:none}
+.col{display:flex;flex-direction:column;gap:18px}
+.card{background:var(--card);border-radius:var(--r);padding:22px;box-shadow:0 1px 2px rgba(10,15,30,.05),0 10px 30px rgba(10,15,30,.07);transition:background .8s;container-type:inline-size}
+body[data-dark="1"] .card{box-shadow:0 0 0 1px var(--line)}
+.chead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.chead h2{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:700;letter-spacing:-.01em}
+.ic{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 13%,transparent);color:var(--acc);flex:none}
+.ic .i{width:26px;height:26px}
+.err{font-size:14px;color:var(--bad);margin-top:10px}.err:empty{display:none}
+.hint{font-size:13px;color:var(--mute);margin-top:10px}.hint:empty{display:none}
+.badge{display:inline-flex;align-items:center;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;white-space:nowrap}
+.b-ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.b-warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.b-bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.b-acc{background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc)}
+.list{list-style:none;margin:0;padding:0}
+.list li{padding:11px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0;padding-top:2px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.seg{display:flex;gap:4px;flex-wrap:wrap;background:var(--soft);padding:4px;border-radius:14px}
+.seg button{min-height:36px;font-size:14px;background:transparent;border-radius:10px;padding:0 12px;color:var(--mute)}
+#nTabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:3px;border-radius:12px;max-width:100%}#nTabs::-webkit-scrollbar{display:none}
+#nTabs button{flex:none;min-height:32px;font-size:13px;padding:0 9px;border-radius:9px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.map{height:260px;border-radius:16px;overflow:hidden;background:var(--soft)}
+.ghost{display:inline-flex;align-items:center;gap:6px;background:var(--soft);color:var(--ink);min-height:38px;font-size:14px;border-radius:12px}
+.ghost .i{width:19px;height:19px}
+.sub{font-size:13px;font-weight:700;color:var(--mute);margin:18px 0 6px}
+details.fold{margin-top:16px;border-top:1px solid var(--line);padding-top:6px}
+details.fold summary{list-style:none;display:flex;justify-content:space-between;align-items:center;cursor:pointer;min-height:40px;font-weight:600;font-size:15px}
+details.fold summary::-webkit-details-marker{display:none}
+details.fold summary .i{transition:transform .2s;color:var(--mute)}
+details.fold[open] summary .i{transform:rotate(180deg)}
+.card{scroll-margin-top:12px}
+.tog{all:unset;display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.tog:focus-visible{outline:3px solid var(--acc);outline-offset:4px;border-radius:10px}
+.tt{display:flex;flex-direction:column;min-width:0;gap:2px}
+.peek{display:none;font-size:14px;font-weight:500;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chev{display:none}
+/* Kompakt-Ansicht: erst das Wichtigste, Details per „Mehr anzeigen“ */
+.card.compact .more,.card.compact #nMore{display:none}
+.card.compact #cInc li:nth-child(n+2),.card.compact #nList li:nth-child(n+6),.card.compact #tList li:nth-child(n+4),.card.compact #fList li:nth-child(n+2){display:none}
+.morebtn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:14px;min-height:40px;border-radius:12px;background:var(--soft);color:var(--acc);font-size:14px}
+.morebtn .i{width:18px;height:18px;transition:transform .2s}
+.card:not(.compact) .morebtn .i{transform:rotate(180deg)}
+@media(min-width:701px){
+  .chead h2{flex:1 1 auto}
+  .tog{cursor:pointer}
+  .chev{display:block;margin-left:auto;color:var(--mute);transition:transform .2s}
+  .card.compact .chev{transform:rotate(-90deg)}
+}
+@media(max-width:900px){main,main.two{grid-template-columns:1fr}.col{display:contents}}
+@media(max-width:700px){
+  .chead h2{flex:1 1 100%}
+  .tog{cursor:pointer;min-height:44px}
+  .chev{display:block;margin-left:auto;color:var(--mute);transition:transform .2s}
+  .card.closed .chev{transform:rotate(-90deg)}
+  .card.closed .cbody,.card.closed .chead>:not(h2){display:none}
+  .card.closed .chead{margin-bottom:0}
+  .card.closed .peek{display:block}
+  .card.closed .ttl{font-size:16px}
+}
+@media(max-width:700px){main{gap:12px;margin-top:-52px}.card{padding:18px;--r:20px}.map{height:210px}}
+</style>
+<style>
+/* ---------- Übersicht: Dein Tag + Widgets ---------- */
+.board{max-width:1280px;width:calc(100% - 2*max(4vw,16px));margin:-64px auto 20px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;position:relative}
+@media(min-width:1000px){.board{grid-template-columns:minmax(0,370px) minmax(0,1fr);align-items:start;gap:18px}}
+.dayc{background:var(--card);border-radius:22px;padding:18px 18px 12px;box-shadow:0 10px 30px rgba(20,15,10,.1)}
+body[data-dark="1"] .dayc{box-shadow:0 0 0 1px var(--line)}
+.dhd{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dhd h2{font-size:14px;font-weight:700;color:var(--mute)}
+.dhd button{min-height:36px;padding:0 10px;font-size:14px;color:var(--acc);background:transparent}
+.tl{display:grid;grid-template-columns:52px 16px minmax(0,1fr);column-gap:10px;margin-top:10px}
+.tl .t{font-weight:700;font-size:15px;color:var(--mute);padding-top:1px;white-space:nowrap}
+.tl .t.hot{color:var(--acc)}
+.tl .ax{display:flex;flex-direction:column;align-items:center}
+.tl .dt{width:11px;height:11px;border-radius:50%;margin-top:4px;flex:none;background:var(--dc,var(--mute))}
+.tl .dt.big{width:14px;height:14px;margin-top:2px;box-shadow:0 0 0 4px color-mix(in srgb,var(--dc) 20%,transparent)}
+.tl .ln{flex:1;width:2px;background:var(--line);margin-top:3px}
+.tl .ev2{padding-bottom:14px}
+.tl .ev2 b{display:block;font-size:16px;font-weight:700}
+.tl .ev2 span{display:block;font-size:14px;color:var(--mute);margin-top:1px}
+.dtodo{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}
+.dtodo:empty{display:none}
+.dtodo button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px 0 8px;border-radius:999px;font-size:14px;background:var(--soft)}
+.dtodo button .i{width:18px;height:18px;color:var(--acc)}
+.dtodo button[aria-pressed=true]{opacity:.5;text-decoration:line-through}
+.widgets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;grid-auto-flow:dense}
+@media(min-width:1000px){.widgets{grid-template-columns:repeat(4,minmax(0,1fr))}.w.full{grid-column:1/-1}}
+@media(min-width:600px) and (max-width:999px){.widgets{grid-template-columns:repeat(4,minmax(0,1fr))}.w.full{grid-column:1/-1}}
+.w{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;container-type:inline-size;width:100%;text-align:left;font-weight:400;color:var(--ink);background:var(--card);border-radius:22px;padding:16px;min-height:0;cursor:pointer;transition:transform .15s,box-shadow .2s;box-shadow:0 1px 2px rgba(20,15,10,.05),0 8px 24px rgba(20,15,10,.06)}
+body[data-dark="1"] .w{background:color-mix(in srgb,var(--wc) 13%,#0f141d);box-shadow:none}
+.w:hover{transform:translateY(-2px)}.w:active{transform:scale(.98)}
+.w.wide,.w.full{grid-column:span 2}
+@media(min-width:600px){.widgets .w.full{grid-column:1/-1}}
+.w .lb{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--wc)}
+.w .lb .i{width:17px;height:17px}
+.w .big,.w .mid{display:block;height:48px;line-height:48px;margin-top:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800;color:var(--ink)}
+.w .big{font-size:44px;letter-spacing:-.04em}
+.w .big small{font-size:17px;font-weight:600;color:var(--mute);letter-spacing:0}
+.w .mid{font-size:clamp(24px,19cqi,36px);letter-spacing:-.02em}
+.w>svg.gfx,.w>.icons{margin-top:auto!important;padding-top:12px}.w>.chip{margin-top:auto!important;align-self:flex-start}
+.w>.sm+svg.gfx+.sm{margin-top:6px}
+.w .sm{display:block;font-size:13px;color:var(--mute);margin-top:4px}
+.w .row2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.w svg.gfx{display:block;width:100%;margin-top:8px;flex:none}
+.w .chip{display:inline-block;margin-top:10px;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600;background:color-mix(in srgb,var(--wc) 14%,transparent);color:var(--wc)}
+.w .icons{display:flex;gap:8px;margin-top:10px;color:var(--wc)}.w .icons .i{width:24px;height:24px}
+.led{background:#05070b!important;color:#e9eef6}
+.led .lb{color:#9aa3b2!important}
+.led .brd{font-family:'JetBrains Mono',ui-monospace,monospace;color:#ffd23f;font-size:15px;margin-top:10px;display:grid;grid-template-columns:52px minmax(0,1fr) auto;row-gap:7px;column-gap:8px}
+.led .brd .d{text-align:right}.led .late{color:#ff6b5b}.led .ok{color:#6fe0a5}.led .pl{color:#8d97a8}
+.w .news1{display:block;font-size:16px;font-weight:600;line-height:1.35;margin-top:8px}
+.w .news2{display:block;font-size:14px;color:var(--mute);line-height:1.4;margin-top:6px}
+#store{display:none}
+dialog#sheet{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(1180px,94vw);max-height:92vh;border-radius:24px;overflow:hidden}
+dialog#sheet[open]{display:flex;flex-direction:column}
+dialog#sheet::backdrop{background:rgba(5,10,20,.55);backdrop-filter:blur(3px)}
+.shd{position:absolute;top:14px;right:14px;z-index:2}
+dialog#sheet{position:fixed}
+#sheet .card>.chead>h2{padding-right:52px}
+#sheetBody{overflow-y:auto;padding:0 6px 10px}
+#sheet .card{box-shadow:none!important;background:transparent}
+#sheet .morebtn,#sheet .chev{display:none!important}
+#sheet .tog{pointer-events:none}
+@media(max-width:700px){dialog#sheet{width:100vw;max-width:100vw;margin:auto 0 0;max-height:90dvh;border-radius:24px 24px 0 0}}
+</style>
+<main class="board" id="board">
+  <section class="dayc" id="day" aria-label="Dein Tag">
+    <div class="dhd"><h2 id="dayTitle">Dein Tag</h2><button type="button" id="dayAll" hidden>alle</button></div>
+    <div class="tl" id="dayList"></div>
+    <div class="dtodo" id="dayTodo"></div>
+  </section>
+  <div class="widgets" id="widgets"></div>
+</main>
+<dialog id="sheet" aria-label="Details">
+  <div class="shd"><button type="button" class="xbtn" id="sheetClose" aria-label="Schließen">×</button></div>
+  <div id="sheetBody"></div>
+</dialog>
+<div id="store">
+<main id="main">
+<div class="col" id="colA"></div>
+<div class="col" id="colB"></div>
+<div class="col" id="colC"></div>
+
+<style>
+.cgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px}
+.big{display:flex;align-items:baseline;gap:6px;font-size:clamp(52px,7vw,76px);font-weight:800;letter-spacing:-.04em;line-height:.95}
+.big small{font-size:20px;font-weight:600;letter-spacing:0;color:var(--mute)}
+.facts{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:12px;align-items:center;font-size:15px}
+.go{display:flex;gap:10px;align-items:center;margin-top:16px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--acc) 10%,transparent);font-weight:600}
+.go:empty{display:none}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px}
+.navlink{display:inline-flex;align-items:center;gap:8px;margin-top:14px;font-weight:600;color:var(--acc);text-decoration:none}
+.navlink .i{width:20px;height:20px}
+@container (max-width:620px){.cgrid{grid-template-columns:1fr}}
+</style>
+<section class="card" id="sec-commute">
+  <div class="chead"><h2><button class="tog" type="button"><span class="ic"><svg class="i"><use href="#i-car"/></svg></span><span class="tt"><span class="ttl"><span id="cTitle">Weg zur Arbeit</span></span><span class="peek" id="pk-commute"></span></span><svg class="i chev"><use href="#i-down"/></svg></button></h2>
+    <button class="ghost" id="cFlip"><svg class="i"><use href="#i-swap"/></svg><span>Gegenrichtung</span></button></div>
+  <div class="cbody">
+  <div class="cgrid">
+    <div>
+      <div class="big" id="cTime">–</div>
+      <div class="facts" id="cFacts"></div>
+      <div class="go" id="cTip"></div>
+      <div class="more"><div class="sub">Routen</div>
+      <ul class="list" id="cAlts"></ul></div>
+      <a class="navlink" id="cNav" href="#" target="_blank" rel="noopener"><svg class="i"><use href="#i-nav"/></svg>In Google Maps starten</a>
+    </div>
+    <div>
+      <div class="map more" id="cMap"></div>
+      <div class="sub">Meldungen auf der Strecke</div>
+      <ul class="list" id="cInc"><li class="mute">–</li></ul>
+    </div>
+  </div>
+  <div class="err" id="cErr"></div>
+</div>
+</section>
+
+<style>
+.wtop{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center}
+.wtop>svg{width:80px;height:80px;grid-row:span 2}
+.wt{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.wt b{font-size:58px;font-weight:800;letter-spacing:-.05em;line-height:.9}
+.wt span{font-size:17px;font-weight:600}
+.wmeta{color:var(--mute);font-size:14px}
+.focus{display:flex;gap:10px;align-items:flex-start;margin-top:16px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--acc) 10%,transparent);font-weight:600;line-height:1.35}
+.focus .i{color:var(--acc);margin-top:1px}
+.focus.warn{background:color-mix(in srgb,var(--warn) 16%,transparent)}.focus.warn .i{color:var(--warn)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips:empty{display:none}
+.wwarn{display:inline-flex;gap:6px;align-items:center;padding:5px 11px;border-radius:999px;background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn);font-size:13px;font-weight:600}
+.wwarn .i{width:17px;height:17px}
+.hstrip{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(48px,1fr);overflow-x:auto;margin:16px -6px 0;scrollbar-width:none}
+.hstrip::-webkit-scrollbar{display:none}
+.hcell{text-align:center;font-size:13px;padding:8px 0;border-radius:12px}
+.hcell .h{color:var(--mute)}
+.hcell svg{width:38px;height:38px;display:block;margin:4px auto}
+.hcell .t{font-weight:700;font-size:15px}
+.hcell .pb{height:4px;border-radius:2px;margin:7px 8px 0;background:var(--line);overflow:hidden}
+.hcell .pb i{display:block;height:100%;background:#3c8dff}
+.hcell.now{background:var(--soft)}
+.days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.day{background:var(--soft);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 6px}
+.day svg{width:40px;height:40px;grid-row:span 3}
+.day .n{font-size:13px;font-weight:700;color:var(--mute)}
+.day .t{font-weight:700;white-space:nowrap}.day .t span{color:var(--mute);font-weight:500}
+.day .r{font-size:13px;color:var(--mute)}
+@container (max-width:380px){.day{grid-template-columns:1fr;padding:10px}.day svg{grid-row:auto;width:36px;height:36px}}
+</style>
+<section class="card" id="sec-weather">
+  <div class="chead"><h2><button class="tog" type="button"><span class="ic"><svg class="i"><use href="#i-cloud"/></svg></span><span class="tt"><span class="ttl">Wetter</span><span class="peek" id="pk-weather"></span></span><svg class="i chev"><use href="#i-down"/></svg></button></h2></div>
+  <div class="cbody">
+  <div class="wtop" id="wNow"></div>
+  <div class="focus" id="wNote"></div>
+  <div class="chips" id="wAlerts"></div>
+  <div class="hstrip" id="wHours"></div>
+  <div class="days more" id="wDays"></div>
+  <div id="wAir" class="hint more"></div>
+  <details class="fold more" id="rFold"><summary>Regenradar<svg class="i"><use href="#i-down"/></svg></summary>
+    <div class="map" id="rMap" style="height:230px;margin-top:6px"></div></details>
+  <div class="err" id="wErr"></div>
+</div>
+</section>
+
+<style>
+.rwhen{font-size:13px;font-weight:700;color:var(--acc);text-transform:none}
+.rbig{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:4px}
+.rbig b{font-size:46px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.rbig span{font-weight:600}
+.rcond{color:var(--mute);font-size:14px;margin-top:4px}
+.kit{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.kit span{padding:6px 11px;border-radius:10px;background:var(--soft);font-size:14px;font-weight:600}
+.score{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px}
+.runrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center}
+.runrow .m{font-size:13px;color:var(--mute)}
+.week{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+.wk span.v{white-space:nowrap}
+.wk{border-radius:12px;padding:8px 10px;background:var(--soft);font-size:13px;line-height:1.3;border:2px solid transparent}
+.wk b{display:block;font-size:14px}
+.wk .dotS{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.wk.best{border-color:var(--ok)}
+</style>
+<section class="card" id="sec-run">
+  <div class="chead"><h2><button class="tog" type="button"><span class="ic"><svg class="i"><use href="#i-run"/></svg></span><span class="tt"><span class="ttl">Laufen</span><span class="peek" id="pk-run"></span></span><svg class="i chev"><use href="#i-down"/></svg></button></h2></div>
+  <div class="cbody">
+  <div id="runMain"><p class="mute">–</p></div>
+  <div class="more">
+  <div class="sub">Nächste Laufzeiten</div>
+  <ul class="list" id="runNext"></ul>
+  <div class="sub">Die Woche im Überblick</div>
+  <div class="week" id="runWeek"></div>
+  <div class="hint">Faustregel: Nach 10 Minuten Laufen fühlt es sich etwa 10 °C wärmer an – lieber leicht fröstelnd starten. Laufzeiten änderst du in den Einstellungen.</div>
+  </div>
+</div>
+</section>
+
+<style>
+.ev{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:12px;align-items:baseline}
+.ev .t{font-weight:700;white-space:nowrap;color:var(--acc);font-size:15px}
+.ev .t small{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-top:2px}
+.grp{font-size:13px;font-weight:700;color:var(--mute);margin:16px 0 4px}
+.grp:first-child{margin-top:0}
+.waste{display:flex;gap:10px;align-items:center;border-radius:14px;padding:11px 14px;background:var(--soft);margin-bottom:8px;font-size:15px}
+.waste .i{color:var(--acc)}
+.waste.now{background:color-mix(in srgb,var(--warn) 16%,transparent);font-weight:600}
+.waste.now .i{color:var(--warn)}
+</style>
+<section class="card" id="sec-events">
+  <div class="chead"><h2><button class="tog" type="button"><span class="ic"><svg class="i"><use href="#i-cal"/></svg></span><span class="tt"><span class="ttl">Termine</span><span class="peek" id="pk-events"></span></span><svg class="i chev"><use href="#i-down"/></svg></button></h2></div>
+  <div class="cbody">
+  <div id="eWaste"></div>
+  <div id="eList"><p class="mute">–</p></div>
+  <div id="eEvt" class="more"></div>
+  <div class="hint" id="eHint"></div>
+  <div class="err" id="eErr"></div>
+</div>
+</section>
+
+<style>
+.news{columns:2 280px;column-gap:32px}
+.news li{break-inside:avoid;padding:12px 0}
+.news li:first-child{border-top:1px solid var(--line);padding-top:12px}
+.news li a{text-decoration:none;font-weight:600;display:block;line-height:1.35}
+.news li a:hover{color:var(--acc)}
+.news .meta{display:flex;gap:8px;align-items:center;margin-top:5px;font-size:13px;color:var(--mute)}
+.news .src{font-weight:600;color:var(--acc)}
+#nMore:empty{display:none}
+</style>
+<section class="card" id="sec-news">
+  <div class="chead"><h2><button class="tog" type="button"><span class="ic"><svg class="i"><use href="#i-news"/></svg></span><span class="tt"><span class="ttl">Nachrichten</span><span class="peek" id="pk-news"></span></span><svg class="i chev"><use href="#i-down"/></svg></button></h2><div class="seg" id="nTabs"></div></div>
+  <div class="cbody">
+  <ul class="list news" id="nList"><li class="mute">–</li></ul>
+  <div style="margin-top:12px" id="nMore"></div>
+  <div class="err" id="nErr"></div>
+</div>
+</section>
+
+<style>
+.dep{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center}
+.dep .dt{font-size:22px;font-weight:800;letter-spacing:-.02em;color:var(--acc);display:flex;flex-direction:column;line-height:1.05}
+.dep .dt s{font-size:13px;font-weight:600;color:var(--mute)}
+.dep .dd{display:flex;flex-direction:column;line-height:1.3}
+</style>
+<section class="card" id="sec-transit">
+  <div class="chead"><h2><button class="tog" type="button"><span class="ic"><svg class="i"><use href="#i-train"/></svg></span><span class="tt"><span class="ttl"><span id="tTitle">S-Bahn</span></span><span class="peek" id="pk-transit"></span></span><svg class="i chev"><use href="#i-down"/></svg></button></h2></div>
+  <div class="cbody">
+  <p class="small mute" id="tSub" style="margin:0 0 10px"></p>
+  <ul class="list" id="tList"><li class="mute">–</li></ul>
+  <div class="hint more">Plan B, falls die Straße dicht ist. Bei Verspätung steht oben die erwartete Abfahrt, darunter durchgestrichen der Plan. <span id="tSrc"></span></div>
+  <div class="err" id="tErr"></div>
+</div>
+</section>
+
+<section class="card" id="sec-fuel">
+  <div class="chead"><h2><button class="tog" type="button"><span class="ic"><svg class="i"><use href="#i-fuel"/></svg></span><span class="tt"><span class="ttl">Spritpreise</span><span class="peek" id="pk-fuel"></span></span><svg class="i chev"><use href="#i-down"/></svg></button></h2><span class="badge b-acc" id="fType"></span></div>
+  <div class="cbody">
+  <div class="go" id="fTip" style="margin:0 0 12px"></div>
+  <div id="fList"><p class="mute">–</p></div>
+  <div class="err" id="fErr"></div>
+</div>
+</section>
+
+</main>
+</div>
+
+<style>
+footer{max-width:1440px;width:calc(100% - 2*max(4vw,16px));margin:4px auto calc(28px + env(safe-area-inset-bottom));text-align:center}
+.stamp{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 14px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--mute);font-size:13px;font-weight:500;cursor:pointer}
+.stamp .i{width:15px;height:15px;opacity:.7}.stamp:hover{color:var(--ink)}
+.stamp .live{width:7px;height:7px;border-radius:50%;background:#2fbf71;box-shadow:0 0 0 0 rgba(47,191,113,.6);animation:livep 2.4s infinite}
+@keyframes livep{0%{box-shadow:0 0 0 0 rgba(47,191,113,.55)}70%{box-shadow:0 0 0 7px rgba(47,191,113,0)}100%{box-shadow:0 0 0 0 rgba(47,191,113,0)}}
+@media(prefers-reduced-motion:reduce){.stamp .live{animation:none}}
+dialog{border:0;border-radius:24px;padding:0;width:min(860px,94vw);height:min(680px,90vh);max-height:90vh;background:var(--card);color:var(--ink);overflow:hidden}
+dialog[open]{display:flex}
+dialog::backdrop{background:rgba(5,10,20,.55);backdrop-filter:blur(3px)}
+.dlg{display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;width:100%;height:100%}
+.dhead{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--line)}
+.dhead h2{font-size:21px;font-weight:800}
+.xbtn{width:44px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:22px;line-height:1}
+.snav{display:flex;flex-direction:column;gap:4px;padding:14px;border-right:1px solid var(--line);overflow-y:auto}
+.snav button{display:flex;align-items:center;gap:10px;justify-content:flex-start;background:transparent;color:var(--mute);font-weight:600;font-size:15px;text-align:left;border-radius:12px;padding:0 12px;position:relative}
+.snav button .i{width:22px;height:22px}
+.snav button[aria-selected=true]{background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc)}
+.snav .warn-dot{position:absolute;right:10px;width:8px;height:8px;border-radius:50%;background:var(--warn)}
+.spanel{overflow-y:auto;padding:22px 24px 28px}
+.sp{display:none;gap:18px}.sp.on{display:grid}
+.sp>p.lead{margin:-6px 0 2px;color:var(--mute);font-size:14px}
+.sp h3{font-size:18px;font-weight:800;margin:0}
+.grp2{display:grid;gap:14px;padding:16px;border-radius:16px;background:var(--soft)}
+.grp2 h4{margin:0;font-size:13px;font-weight:700;color:var(--mute)}
+.dlg label{display:grid;gap:6px;font-weight:600;font-size:14px}
+.dlg label small{font-weight:500;color:var(--mute);font-size:13px}
+.dlg input,.dlg select,.dlg textarea{border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:var(--card);width:100%}
+.dlg textarea{min-height:110px;font-size:13px;font-family:ui-monospace,monospace;line-height:1.45}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.daychips{display:flex;flex-wrap:wrap;gap:6px}
+.daychips button{min-width:48px;min-height:42px;padding:0 10px;background:var(--card);border:1px solid var(--line);color:var(--mute)}
+.daychips button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.keyrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.keyrow button{background:var(--card);border:1px solid var(--line);font-size:14px}
+.stat{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px}
+.dlg details summary{cursor:pointer;font-weight:700;padding:4px 0;font-size:14px}
+.dlg details p{font-size:14px;color:var(--mute);margin:8px 0 0}
+pre{overflow-x:auto;background:var(--card);padding:10px;border-radius:10px;font-size:12px}
+.dfoot{grid-column:1/-1;display:flex;justify-content:flex-end;gap:10px;padding:14px 22px;border-top:1px solid var(--line)}
+.dfoot button{min-width:120px}
+.primary{background:var(--acc);color:#fff}
+body[data-dark="1"] .primary,body[data-dark="1"] .daychips button[aria-pressed=true]{color:#111}
+.rowbtns{display:flex;flex-wrap:wrap;gap:8px}
+.rowbtns button{background:var(--card);border:1px solid var(--line);font-size:14px}
+@media(max-width:700px){
+  dialog{width:100vw;height:100dvh;max-height:100dvh;max-width:100vw;border-radius:0;margin:0}
+  .dlg{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto}
+  .snav{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px;scrollbar-width:none}
+  .snav::-webkit-scrollbar{display:none}
+  .snav button{flex:none;min-height:40px;font-size:14px}
+  .snav .warn-dot{right:4px;top:6px}
+  .spanel{padding:18px 16px 24px}
+  .dfoot{padding:12px 16px calc(12px + env(safe-area-inset-bottom))}.dfoot button{flex:1}
+}
+</style>
+<footer><button type="button" class="stamp" id="stampBtn" title="Aktualisiert sich automatisch, solange die Seite offen ist – tippen zum Neuladen"><span class="live"></span><span id="stamp"></span><svg class="i"><use href="#i-sync"/></svg></button></footer>
+
+<dialog id="dlg" aria-label="Einstellungen">
+<form class="dlg" id="sForm" method="dialog">
+  <div class="dhead"><h2>Einstellungen</h2><button type="button" class="xbtn" id="bClose" aria-label="Schließen">×</button></div>
+  <nav class="snav" role="tablist" aria-label="Bereiche">
+    <button type="button" role="tab" data-sp="orte"><svg class="i"><use href="#i-car"/></svg>Arbeitsweg</button>
+    <button type="button" role="tab" data-sp="lauf"><svg class="i"><use href="#i-run"/></svg>Laufen</button>
+    <button type="button" role="tab" data-sp="bahn"><svg class="i"><use href="#i-train"/></svg>S-Bahn</button>
+    <button type="button" role="tab" data-sp="news"><svg class="i"><use href="#i-news"/></svg>Nachrichten</button>
+    <button type="button" role="tab" data-sp="kal"><svg class="i"><use href="#i-cal"/></svg>Kalender &amp; Müll</button>
+    <button type="button" role="tab" data-sp="dienste"><svg class="i"><use href="#i-set"/></svg>Dienste &amp; Keys<span class="warn-dot" id="navWarn" hidden></span></button>
+    <button type="button" role="tab" data-sp="sync" id="navSync"><svg class="i"><use href="#i-sync"/></svg>Übertragen</button>
+  </nav>
+  <div class="spanel">
+
+    <section class="sp" id="sp-orte" role="tabpanel">
+      <h3>Arbeitsweg</h3>
+      <p class="lead">Start, Ziel und wann das Briefing den Hin- oder Heimweg zeigt.</p>
+      <div class="grp2"><h4>Orte</h4>
+        <label>Zuhause<input id="sHome" placeholder="Straße Nr., Ort"></label>
+        <label>Arbeit<input id="sWork" placeholder="Straße Nr., Ort"></label>
+      </div>
+      <div class="grp2"><h4>Zeiten</h4>
+        <div class="row2">
+          <label>Ankunft auf der Arbeit<input id="sArrive" type="time"><small>für „spätestens losfahren um …“</small></label>
+          <label>Heimweg zeigen ab<input id="sSwitch" type="time"><small>vorher wird der Hinweg gezeigt</small></label>
+        </div>
+        <div><label style="margin-bottom:8px">Arbeitstage</label>
+          <div class="daychips" id="sDays"><button type="button" data-d="1" aria-pressed="false">Mo</button><button type="button" data-d="2" aria-pressed="false">Di</button><button type="button" data-d="3" aria-pressed="false">Mi</button><button type="button" data-d="4" aria-pressed="false">Do</button><button type="button" data-d="5" aria-pressed="false">Fr</button><button type="button" data-d="6" aria-pressed="false">Sa</button><button type="button" data-d="0" aria-pressed="false">So</button></div></div>
+      </div>
+      <div class="grp2"><h4>Urlaub &amp; freie Tage</h4>
+        <label>Urlaub<textarea id="sUrlaub" rows="3" placeholder="23.12.2026 - 06.01.2027&#10;14.05.2027"></textarea><small>je Zeile ein Datum oder Zeitraum – Feiertage in Bayern erkennt das Briefing selbst</small></label>
+      </div>
+    </section>
+
+    <section class="sp" id="sp-lauf" role="tabpanel">
+      <h3>Laufen</h3>
+      <p class="lead">Für diese Zeiten berechnet das Briefing gefühlte Temperatur und Kleidung. Feld leeren = Termin entfällt.</p>
+      <div class="grp2"><div class="row2">
+        <label>Werktags früh<input id="sRunM" type="time"></label>
+        <label>Werktags abends<input id="sRunE" type="time"></label>
+        <label>Sonntags<input id="sRunS" type="time"></label>
+      </div></div>
+    </section>
+
+    <section class="sp" id="sp-bahn" role="tabpanel">
+      <h3>S-Bahn (Plan B)</h3>
+      <p class="lead">Echtzeit von der Deutschen Bahn, Ausweich: VGN-Fahrplan. Bahnhof als Name (für VGN) und DB-Nummer (für Echtzeit).</p>
+      <div class="grp2">
+        <label>Linien<input id="sLine" placeholder="S2, S3"><small>mehrere mit Komma trennen</small></label>
+      </div>
+      <div class="grp2"><h4>Hinweg (morgens)</h4>
+        <label>Bahnhof<input id="sStA"></label>
+        <label>DB-Bahnhofsnummer (EVA)<input id="sEvaA" inputmode="numeric"><small>für Echtzeit der DB – z. B. Nürnberg Hbf: 8000284</small></label>
+        <label>Nur Züge Richtung<input id="sDirA"><small>Zielbahnhöfe, mit | getrennt</small></label>
+      </div>
+      <div class="grp2"><h4>Rückweg (nachmittags)</h4>
+        <label>Bahnhof<input id="sStB"></label>
+        <label>DB-Bahnhofsnummer (EVA)<input id="sEvaB" inputmode="numeric"><small>Nürnberg Hbf: 8000284</small></label>
+        <label>Nur Züge Richtung<input id="sDirB"><small>Zielbahnhöfe, mit | getrennt</small></label>
+      </div>
+    </section>
+
+    <section class="sp" id="sp-news" role="tabpanel">
+      <h3>Nachrichten</h3>
+      <p class="lead">Jede Zeile ist ein RSS-Feed: <code>Reiter | Adresse</code>. Gleicher Reitername = Feeds werden zusammengeführt.</p>
+      <div class="grp2">
+        <label>Feeds<textarea id="sFeeds" rows="7"></textarea></label>
+        <label>Meldungen anzeigen<select id="sNewsAge"><option value="2">der letzten 2 Tage</option><option value="7">der letzten 7 Tage</option><option value="14">der letzten 14 Tage</option><option value="30">der letzten 30 Tage</option></select><small>Ältere Meldungen werden ausgeblendet.</small></label>
+        <div class="rowbtns"><button type="button" id="bFeedsReset">Standard-Feeds wiederherstellen</button></div>
+      </div>
+    </section>
+
+    <section class="sp" id="sp-kal" role="tabpanel">
+      <h3>Kalender &amp; Müll</h3>
+      <p class="lead">Termine, Abfuhr und Geburtstage für die Termine-Karte.</p>
+      <div class="grp2"><h4>Abfuhrkalender</h4>
+        <label>ICS-Datei vom Landkreis<input id="sWasteFile" type="file" accept=".ics,text/calendar"></label>
+        <div class="row"><span class="small mute" id="sWasteInfo">Keine Datei geladen.</span><button type="button" class="ghost" id="sWasteDel">Entfernen</button></div>
+      </div>
+      <div class="grp2"><h4>Kalender abonnieren</h4>
+        <label>ICS-Links<textarea id="sIcs" rows="3" placeholder="Privat | https://calendar.google.com/calendar/ical/…/basic.ics"></textarea><small>je Zeile: Name | Adresse – bei Google: Kalender-Einstellungen → „Privatadresse im iCal-Format“</small></label>
+      </div>
+      <div class="grp2"><h4>Veranstaltungen</h4>
+        <label>Kalender oder Feeds<textarea id="sEvt" rows="3" placeholder="Meine Stadt | https://…/veranstaltungen.ics"></textarea><small>je Zeile: Name | Adresse eines Veranstaltungskalenders (ICS) oder RSS-Feeds</small></label>
+      </div>
+      <div class="grp2"><h4>Geburtstage</h4>
+        <label>Liste<textarea id="sBday" rows="4" placeholder="Anna; 14.03.1985"></textarea><small>je Zeile: Name; TT.MM.JJJJ (Jahr optional)</small></label>
+      </div>
+    </section>
+
+    <section class="sp" id="sp-dienste" role="tabpanel">
+      <h3>Dienste &amp; Keys</h3>
+      <p class="lead">Kostenlose Zugänge für Live-Verkehr und Spritpreise sowie dein Proxy für News und Kalender.</p>
+      <div class="grp2"><h4>Verkehr – TomTom <span class="stat" id="stTT"></span></h4>
+        <div class="keyrow"><input id="sTT" type="password" autocomplete="off" placeholder="API-Key"><button type="button" data-show="sTT">Zeigen</button></div>
+        <details><summary>So bekommst du den Key</summary><p>developer.tomtom.com → kostenloses Konto → Key mit Routing API, Traffic Incidents und Traffic Flow (Raster Tiles). Ohne Key: Route ohne Live-Stau.</p></details>
+      </div>
+      <div class="grp2"><h4>Fahrzeit – Google (optional) <span class="stat" id="stG"></span></h4>
+        <div class="keyrow"><input id="sGK" type="password" autocomplete="off" placeholder="Google Routes API-Key"><button type="button" data-show="sGK">Zeigen</button></div>
+        <details><summary>Wozu und wie?</summary><p>Mit Key kommt die Fahrzeit aus denselben Verkehrsdaten wie bei Google Maps; TomTom liefert weiter Karte, Unfälle und Baustellen. Die App fragt Google höchstens alle 10 Minuten und nur bei offener Seite (Obergrenze 3000 Abrufe pro Monat und Gerät) – das bleibt im kostenlosen Monatskontingent.</p>
+        <p>console.cloud.google.com → Projekt anlegen → Abrechnung einrichten (nötig, auch wenn nichts anfällt) → „Routes API“ aktivieren → Anmeldedaten → API-Schlüssel. Den Schlüssel unter „Schlüssel einschränken“ auf <b>Websites</b> mit deiner GitHub-Pages-Adresse und auf die <b>Routes API</b> begrenzen. Zusätzlich unter „Kontingente“ die Anfragen pro Tag z. B. auf 150 deckeln.</p></details>
+      </div>
+      <div class="grp2"><h4>Spritpreise – Tankerkönig <span class="stat" id="stTK"></span></h4>
+        <div class="keyrow"><input id="sTK" type="password" autocomplete="off" placeholder="API-Key"><button type="button" data-show="sTK">Zeigen</button></div>
+        <label>Kraftstoff<select id="sFuel"><option value="e5">Super E5</option><option value="e10">Super E10</option><option value="diesel">Diesel</option></select></label>
+        <details><summary>So bekommst du den Key</summary><p>Kostenlos auf creativecommons.tankerkoenig.de registrieren, der Key kommt per E-Mail.</p></details>
+      </div>
+      <div class="grp2"><h4>CORS-Proxy <span class="stat" id="stPX"></span></h4>
+        <input id="sProxy" placeholder="https://NAME.workers.dev/?url=">
+        <details><summary>Wofür?</summary><p>News, Kalender und S-Bahn werden über deinen Cloudflare Worker abgerufen. Erlaubte Hosts im Worker: www.tagesschau.de, www.bing.com, efa.vgn.de, dbf.finalrewind.org und deine Kalender-Hosts. Ohne eigenen Proxy werden öffentliche Ausweich-Proxys genutzt.</p></details>
+      </div>
+    </section>
+
+    <section class="sp" id="sp-sync" role="tabpanel">
+      <h3>Abgleich &amp; Übertragen</h3>
+      <p class="lead">Mit dem automatischen Abgleich sind Einstellungen und Abfuhrkalender auf allen Geräten gleich. Ohne Abgleich kannst du sie unten manuell übertragen (die Abfuhrkalender-Datei dann auf jedem Gerät einmal laden).</p>
+      <div class="grp2"><h4>Automatischer Abgleich über deinen Worker <span class="stat" id="stSync"></span></h4>
+        <div class="keyrow"><input id="sSyncKey" type="password" autocomplete="off" placeholder="Abgleich-Schlüssel"><button type="button" data-show="sSyncKey">Zeigen</button></div>
+        <small class="mute">Gleicher Schlüssel wie im Worker (Variable SYNC_KEY) und auf allen Geräten. Einstellungen und Abfuhrkalender werden dann automatisch abgeglichen.</small>
+        <div class="row"><span class="small mute" id="syncInfo">Noch nicht abgeglichen.</span><button type="button" class="ghost" id="bSync">Jetzt abgleichen</button></div>
+      </div>
+      <div class="grp2"><h4>Manuell übertragen</h4>
+        <textarea id="sJson" rows="5" placeholder="Hier exportierte Einstellungen einfügen"></textarea>
+        <div class="rowbtns"><button type="button" id="bExport">Exportieren &amp; kopieren</button><button type="button" id="bImport">Importieren</button></div>
+      </div>
+    </section>
+
+  </div>
+  <div class="dfoot">
+    <button type="button" id="bCancel">Abbrechen</button>
+    <button type="submit" class="primary">Speichern</button>
+  </div>
+</form>
+</dialog>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const p2 = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+const hm = d => `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return x; };
+const dayStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const parseLocal = s => { const m = s.match(/(\d+)-(\d+)-(\d+)(?:T(\d+):(\d+))?/); return new Date(+m[1], m[2]-1, +m[3], +(m[4]||0), +(m[5]||0)); };
+const toMin = t => { const [h, m] = (t||'0:0').split(':').map(Number); return h*60 + m; };
+const fmtDur = s => { const m = Math.round(s/60); return m < 60 ? `${m} Min.` : `${Math.floor(m/60)} Std. ${m%60} Min.`; };
+const WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
+const gn = q => `https://news.google.com/rss/search?q=${encodeURIComponent(q)}&hl=de&gl=DE&ceid=DE:de`;
+const bing = q => `https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss&setlang=de&cc=de&mkt=de-DE`;
+
+const DEF = {
+  home: {addr: '', lat: null, lon: null},
+  work: {addr: '', lat: null, lon: null},
+  arrive: '08:00', switchAt: '11:30', days: [1,2,3,4,5],
+  tt: '', gk: '', tk: '', fuel: 'e5', line: '',
+  stA: '', dirA: '', stB: '', dirB: '', evaA: '', evaB: '',
+  proxy: 'https://api.allorigins.win/raw?url=',
+  feeds: `Schlagzeilen | https://www.tagesschau.de/xml/rss2/`,
+  ics: '', bday: '', runM: '06:30', runE: '18:30', runS: '09:00', urlaub: '', newsAge: '7', evt: '', syncKey: '', updatedAt: 0, theme: 'auto'
+};
+let S;
+try { S = Object.assign({}, DEF, JSON.parse(localStorage.getItem('briefing') || '{}')); } catch { S = {...DEF}; }
+function migrate() { return false; }   // Platz für künftige Umstellungen gespeicherter Einstellungen
+delete S.mode; delete S.dir;
+// Google News drosselt Abrufe über Cloudflare – alte Google-Feeds durch die neuen Standard-Feeds ersetzen
+if (S.feeds.includes('news.google.com')) S.feeds = DEF.feeds;
+const save = () => { try { localStorage.setItem('briefing', JSON.stringify(S)); } catch {} };
+
+const D = {};
+let flip = false;   // Gegenrichtung (nur bis zum nächsten Neuladen)
+// Desktop: Hauptspalte (A) und Seitenleiste (B); Handy: eine Spalte in der Reihenfolge ORDER
+// Desktop: drei etwa gleich lange Spalten – A (breit): Arbeitsweg & Nachrichten, B: Wetter, S-Bahn, Sprit, C: Termine & Laufen
+const COLS = {
+  morgen:     {A: ['commute','news'], B: ['weather','transit','fuel'], C: ['events','run']},
+  tag:        {A: ['news','commute'], B: ['weather','fuel','transit'], C: ['events','run']},
+  nachmittag: {A: ['commute','news'], B: ['weather','transit','fuel'], C: ['run','events']},
+  abend:      {A: ['news','commute'], B: ['weather','fuel','transit'], C: ['events','run']},
+  nacht:      {A: ['news','commute'], B: ['weather','fuel','transit'], C: ['events','run']},
+  frei:       {A: ['news','commute'], B: ['weather','fuel','transit'], C: ['run','events']}
+};
+let colsMode = null;
+function placeCards(force) { return;   // Karten liegen jetzt im Detail-Blatt, die Übersicht übernimmt das Widget-Raster
+  const w = innerWidth, n = w >= 1280 ? 3 : 2, lk = curMode || layoutKey(), c = COLS[lk];
+  if (!force && colsMode === n + lk) return;
+  colsMode = n + lk;
+  $('#main').classList.toggle('two', n === 2);
+  if (n === 3) { c.A.forEach(id => $('#colA').appendChild($('#sec-' + id))); c.B.forEach(id => $('#colB').appendChild($('#sec-' + id))); c.C.forEach(id => $('#colC').appendChild($('#sec-' + id))); }
+  else {   // zwei Spalten: links Arbeitsweg, Nachrichten, S-Bahn, Sprit – rechts Wetter, Laufen, Termine
+    const late = ['abend', 'nacht'].includes(lk);
+    [...c.A, ...(late ? ['fuel', 'transit'] : ['transit', 'fuel'])].forEach(id => $('#colA').appendChild($('#sec-' + id)));
+    (late ? ['events', 'weather', 'run'] : ['weather', 'run', 'events']).forEach(id => $('#colB').appendChild($('#sec-' + id)));
+  }
+  setTimeout(() => { cMap?.invalidateSize(); rMap?.invalidateSize(); }, 50);
+}
+const ORDER = {
+  morgen:     ['commute','weather','run','events','transit','news','fuel'],
+  tag:        ['news','events','weather','run','commute','fuel','transit'],
+  nachmittag: ['commute','weather','run','events','transit','news','fuel'],
+  abend:      ['events','weather','run','news','commute','fuel','transit'],
+  nacht:      ['events','weather','run','commute','news','fuel','transit'],
+  frei:       ['weather','run','events','news','fuel','transit','commute']
+};
+const THEME = {morgen:'#5b7fd6', tag:'#1250c4', nachmittag:'#c8622a', abend:'#38296f', nacht:'#060914'};
+const mode = (d = new Date()) => { const h = d.getHours(); return h >= 5 && h < 10 ? 'morgen' : h < 14 ? 'tag' : h < 18 ? 'nachmittag' : h < 22 ? 'abend' : 'nacht'; };
+// Freie Tage: Wochenende/arbeitsfreie Wochentage, Feiertage in Bayern, eigener Urlaub
+let HOL = {}; try { HOL = JSON.parse(localStorage.getItem('briefing-hol') || '{}').days || {}; } catch {}
+const vacations = () => S.urlaub.split('\n').map(l => { const m = l.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s*[-–bis]+\s*(\d{1,2})\.(\d{1,2})\.(\d{4}))?/); if (!m) return null;
+  const a = new Date(+m[3], m[2]-1, +m[1]), b = m[4] ? new Date(+m[6], m[5]-1, +m[4]) : a; return [a, b]; }).filter(Boolean);
+const onVacation = d => { const x = dayStart(d); return vacations().some(([a, b]) => x >= a && x <= b); };
+const freeReason = d => HOL[ymd(d)] || (onVacation(d) ? 'Urlaub' : !S.days.includes(d.getDay()) ? 'Wochenende' : null);
+const isWorkday = d => !freeReason(d);
+function bridgeDays() {   // Arbeitstage zwischen Feiertag und freiem Tag in den nächsten 3 Wochen
+  const out = [], t = dayStart(new Date());
+  for (let i = 0; i < 21; i++) { const d = addDays(t, i); if (!isWorkday(d)) continue;
+    const prev = addDays(d, -1), next = addDays(d, 1);
+    if ((HOL[ymd(prev)] && !isWorkday(next)) || (HOL[ymd(next)] && !isWorkday(prev))) out.push(d); }
+  return out;
+}
+async function loadHolidays() {
+  try {
+    const c = JSON.parse(localStorage.getItem('briefing-hol') || '{}');
+    if (c.at && Date.now() - c.at < 3 * 864e5 && c.days) { HOL = c.days; return; }
+  } catch {}
+  try {
+    const t = dayStart(new Date());
+    const ph = await getJSON(`https://openholidaysapi.org/PublicHolidays?countryIsoCode=DE&languageIsoCode=DE&subdivisionCode=DE-BY&validFrom=${ymd(addDays(t, -7))}&validTo=${ymd(addDays(t, 200))}`);
+    const days = {};
+    ph.filter(x => x.nationwide || (x.subdivisions || []).some(s => s.code === 'DE-BY')).forEach(x => {
+      for (let d = parseLocal(x.startDate); d <= parseLocal(x.endDate); d = addDays(d, 1)) days[ymd(d)] = x.name[0].text; });
+    HOL = days;
+    try { localStorage.setItem('briefing-hol', JSON.stringify({at: Date.now(), days})); } catch {}
+  } catch {}
+}
+const nextWorkday = d => { for (let i = 1; i < 8; i++) { const x = addDays(d, i); if (isWorkday(x)) return x; } return addDays(d, 1); };
+
+async function getJSON(u, proxy) {
+  const r = await fetch(proxy && S.proxy ? S.proxy + encodeURIComponent(u) : u);
+  if (!r.ok) { let m = ''; try { const j = await r.json(); m = j.detailedError?.message || j.error?.description || j.errorText || j.message || ''; } catch {} throw new Error('HTTP ' + r.status + (m ? ' – ' + m : '')); }
+  return r.json();
+}
+async function getJSONany(u) { try { return await getJSON(u); } catch (e) { return JSON.parse(await getText(u, true)); } }
+// Abruf über Proxy mit Ausweichkette: eigener Proxy → öffentliche Proxys; der zuletzt erfolgreiche wird zuerst probiert
+const PUBLIC_PROXIES = ['https://api.allorigins.win/raw?url=', 'https://corsproxy.io/?url=', 'https://api.codetabs.com/v1/proxy/?quest='];
+let goodProxy = null;
+async function fetchT(url, ms = 9000) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { const r = await fetch(url, {signal: c.signal}); const t = await r.text(); if (!r.ok) throw new Error(`HTTP ${r.status}${t && t.length < 200 ? ' – ' + t : ''}`); return t; }
+  finally { clearTimeout(t); }
+}
+async function getText(u, proxy) {
+  if (!proxy) return fetchT(u);
+  const list = [...new Set([goodProxy, S.proxy, ...PUBLIC_PROXIES].filter(Boolean))];
+  let first, own;
+  for (const p of list) {
+    try { const txt = await fetchT(p + encodeURIComponent(u)); if (!txt || txt.length < 40) throw new Error('leere Antwort'); goodProxy = p; return txt; }
+    catch (e) { const msg = e.name === 'AbortError' ? 'Zeitüberschreitung' : e.message; first ??= msg; if (p === S.proxy && !PUBLIC_PROXIES.includes(p)) own = msg; }
+  }
+  throw new Error(own ? 'eigener Proxy: ' + own : `${first || 'kein Proxy erreichbar'}${PUBLIC_PROXIES.includes(S.proxy) || !S.proxy ? ' – nur öffentliche Proxys versucht, eigenen Worker unter Einstellungen → Dienste eintragen' : ''}`);
+}
+const fail = (id, what, e) => { $(id).textContent = `${what} gerade nicht abrufbar (${e.message || e}).`; };
+const peek = (id, t) => { const el = $('#pk-' + id); if (el) el.textContent = t || ''; };
+const isPhone = () => matchMedia('(max-width:700px)').matches;
+function refreshMaps(c) {
+  setTimeout(() => {
+    if (c.id === 'sec-commute' && cMap) { cMap.invalidateSize(); if (D.route) cMap.fitBounds(L.latLngBounds(D.route.best.pts), {padding: [20, 20]}); }
+    if (c.id === 'sec-weather' && rMap && $('#rFold').open) rMap.invalidateSize();
+  }, 60);
+}
+function openCard(id) {
+  const c = $('#sec-' + id);
+  c.classList.remove('closed'); refreshMaps(c);
+  c.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start'});
+}
+function setTile(id, k, v, s) { if (k !== null) { const el = $('#' + id + 'K'); if (el) el.textContent = k; } $('#' + id + 'V').textContent = v; $('#' + id + 'S').textContent = s || ''; }
+
+async function geocode(p) {
+  if (p.lat != null) return p;
+  const j = await getJSON('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=de&q=' + encodeURIComponent(p.addr));
+  if (!j[0]) throw new Error('Adresse nicht gefunden: ' + p.addr);
+  p.lat = +j[0].lat; p.lon = +j[0].lon; save(); return p;
+}
+
+/* ---------- Kopf ---------- */
+let curMode = null;
+const layoutKey = () => { const m = mode(); return !isWorkday(new Date()) && ['morgen', 'tag', 'nachmittag'].includes(m) ? 'frei' : m; };
+function renderHead() {
+  const now = new Date(), h = now.getHours(), m = mode(), lk = layoutKey();
+  document.body.dataset.mode = m;
+  applyTheme();
+  if (lk !== curMode) {
+    curMode = lk;
+    document.querySelector('meta[name=theme-color]').content = THEME[m];
+    scheduleBoard();
+  }
+  $('#greet').textContent = h >= 5 && h < 11 ? 'Guten Morgen' : h < 17 ? 'Guten Tag' : h < 22 ? 'Guten Abend' : 'Gute Nacht';
+  const fr = freeReason(now);
+  const frTxt = fr && fr !== 'Wochenende' ? `<span class="fr">frei · ${esc(fr)}</span>` : '';
+  $('#date').innerHTML = `<span class="dl">${now.toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long'})} · ${hm(now)} Uhr</span><span class="ds">${now.toLocaleDateString('de-DE', {weekday:'short', day:'numeric', month:'short'})} · ${hm(now)}</span>${frTxt}`;
+  drawArc();
+}
+// Mondstand, Mondauf-/-untergang und Mondphase (nach SunCalc, V. Agafonkin, BSD)
+const ASTRO = (() => {
+  const rad = Math.PI / 180, e = rad * 23.4397, J1970 = 2440588, J2000 = 2451545;
+  const toDays = d => d / 864e5 - .5 + J1970 - J2000;
+  const ra = (l, b) => Math.atan2(Math.sin(l) * Math.cos(e) - Math.tan(b) * Math.sin(e), Math.cos(l));
+  const dec = (l, b) => Math.asin(Math.sin(b) * Math.cos(e) + Math.cos(b) * Math.sin(e) * Math.sin(l));
+  const sun = d => { const M = rad * (357.5291 + .98560028 * d), C = rad * (1.9148 * Math.sin(M) + .02 * Math.sin(2 * M) + .0003 * Math.sin(3 * M)), L = M + C + rad * 102.9372 + Math.PI; return {ra: ra(L, 0), dec: dec(L, 0)}; };
+  const moon = d => { const L = rad * (218.316 + 13.176396 * d), M = rad * (134.963 + 13.064993 * d), F = rad * (93.272 + 13.22935 * d);
+    const l = L + rad * 6.289 * Math.sin(M), b = rad * 5.128 * Math.sin(F); return {ra: ra(l, b), dec: dec(l, b), dist: 385001 - 20905 * Math.cos(M)}; };
+  function alt(date, lat, lng) {
+    const d = toDays(date), c = moon(d), phi = rad * lat, H = rad * (280.16 + 360.9856235 * d) + rad * lng - c.ra;
+    let h = Math.asin(Math.sin(phi) * Math.sin(c.dec) + Math.cos(phi) * Math.cos(c.dec) * Math.cos(H));
+    return h + rad * .017 / Math.tan(h + rad * 10.26 / (h + rad * 5.1));
+  }
+  function times(day, lat, lng) {   // day = lokale Mitternacht
+    const hc = .133 * rad, at = h => alt(new Date(+day + h * 36e5), lat, lng) - hc;
+    let h0 = at(0), rise, set;
+    for (let i = 1; i <= 24; i += 2) {
+      const h1 = at(i), h2 = at(i + 1), a = (h0 + h2) / 2 - h1, b = (h2 - h0) / 2, xe = -b / (2 * a), ye = (a * xe + b) * xe + h1, D = b * b - 4 * a * h1;
+      let roots = 0, x1 = 0, x2 = 0;
+      if (D >= 0) { const dx = Math.sqrt(D) / (Math.abs(a) * 2); x1 = xe - dx; x2 = xe + dx; if (Math.abs(x1) <= 1) roots++; if (Math.abs(x2) <= 1) roots++; if (x1 < -1) x1 = x2; }
+      if (roots === 1) { if (h0 < 0) rise = i + x1; else set = i + x1; }
+      else if (roots === 2) { rise = i + (ye < 0 ? x2 : x1); set = i + (ye < 0 ? x1 : x2); }
+      if (rise != null && set != null) break;
+      h0 = h2;
+    }
+    const t = h => h == null ? null : new Date(+day + h * 36e5);
+    return {rise: t(rise), set: t(set)};
+  }
+  function phase(date) {
+    const d = toDays(date), s = sun(d), m = moon(d), sd = 149598000;
+    const phi = Math.acos(Math.sin(s.dec) * Math.sin(m.dec) + Math.cos(s.dec) * Math.cos(m.dec) * Math.cos(s.ra - m.ra));
+    const inc = Math.atan2(sd * Math.sin(phi), m.dist - sd * Math.cos(phi));
+    const ang = Math.atan2(Math.cos(s.dec) * Math.sin(s.ra - m.ra), Math.sin(s.dec) * Math.cos(m.dec) - Math.cos(s.dec) * Math.sin(m.dec) * Math.cos(s.ra - m.ra));
+    return {frac: (1 + Math.cos(inc)) / 2, phase: .5 + .5 * inc * (ang < 0 ? -1 : 1) / Math.PI};
+  }
+  // aktueller Bogen: letzter Aufgang vor jetzt und nächster Untergang danach
+  function arc(now, lat, lng) {
+    const ev = [];
+    for (const k of [-1, 0, 1]) { const day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + k), r = times(day, lat, lng);
+      if (r.rise) ev.push(['r', r.rise]); if (r.set) ev.push(['s', r.set]); }
+    ev.sort((a, b) => a[1] - b[1]);
+    const up = alt(now, lat, lng) > 0;
+    const rise = up ? [...ev].reverse().find(x => x[0] === 'r' && x[1] <= now)?.[1] : ev.find(x => x[0] === 'r' && x[1] > now)?.[1];
+    const set = ev.find(x => x[0] === 's' && x[1] > (up ? now : rise || now))?.[1];
+    return {up, rise, set, ...phase(now)};
+  }
+  const name = p => p < .03 || p > .97 ? 'Neumond' : p < .22 ? 'zunehmende Sichel' : p < .28 ? 'Halbmond (zunehmend)' : p < .47 ? 'zunehmender Mond' : p < .53 ? 'Vollmond' : p < .72 ? 'abnehmender Mond' : p < .78 ? 'Halbmond (abnehmend)' : 'abnehmende Sichel';
+  return {arc, name};
+})();
+// Mond mit Phase als SVG-Pfad (zunehmend: rechts beleuchtet)
+function moonSvg(cx, cy, r, ph, frac) {
+  const rx = (r * Math.abs(1 - 2 * frac)).toFixed(2), sweep = frac > .5 ? 1 : 0, flip = ph > .5 ? ` transform="translate(${2 * cx} 0) scale(-1 1)"` : '';
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.55)" stroke-width="${(r / 9).toFixed(1)}"/><path${flip} d="M${cx} ${cy - r}A${r} ${r} 0 0 1 ${cx} ${cy + r}A${rx} ${r} 0 0 ${sweep} ${cx} ${cy - r}Z" fill="#f4f1e6"/>`;
+}
+function drawArc() {
+  const svg = $('#arc'), now = new Date(), t0 = dayStart(now);
+  const di = D.weather ? Math.max(0, D.weather.daily.time.indexOf(ymd(now))) : 0;
+  const sr = D.weather ? parseLocal(D.weather.daily.sunrise[di]) : new Date(+t0 + 8*36e5);
+  const ss = D.weather ? parseLocal(D.weather.daily.sunset[di]) : new Date(+t0 + 16.3*36e5);
+  const t = (now - sr) / (ss - sr), day = t >= 0 && t <= 1;
+  const {lat, lon} = S.home || {}, M = lat != null ? ASTRO.arc(now, lat, lon) : null;
+  const pos = f => { const a = Math.PI * (1 - Math.min(1, Math.max(0, f))); return [170 + 140 * Math.cos(a), 150 - 120 * Math.sin(a)]; };
+  const icon = (id, x) => `<use href="#${id}" x="${x}" y="160" width="30" height="30" style="color:#fff" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const lbl = (idL, tL, idR, tR) => `${icon(idL, 0)}<text x="36" y="184" fill="#fff" font-size="23" font-weight="600">${tL}</text><text x="304" y="184" fill="#fff" font-size="23" font-weight="600" text-anchor="end">${tR}</text>${icon(idR, 310)}`;
+  const base = `<path d="M30 150 A140 120 0 0 1 310 150" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2" stroke-dasharray="4 6"/><line x1="0" y1="150" x2="340" y2="150" stroke="rgba(255,255,255,.65)" stroke-width="2"/>`;
+  const pct = M ? Math.round(M.frac * 100) : 0;
+  let body;
+  if (day || !M) {
+    const [x, y] = pos(t);
+    body = base + `<path d="M30 150 A140 120 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="3"/><circle cx="${x}" cy="${y}" r="26" fill="rgba(255,225,130,.28)"/><circle cx="${x}" cy="${y}" r="15" fill="#ffd55c"/>` + lbl('i-sunrise', hm(sr), 'i-sunset', hm(ss));
+    svg.setAttribute('aria-label', `Sonnenaufgang ${hm(sr)}, Sonnenuntergang ${hm(ss)}`);
+  } else {
+    const stars = [[60,40],[120,70],[200,30],[240,90],[90,105],[300,60]].map(([a,b]) => `<circle cx="${a}" cy="${b}" r="1.6" fill="#fff" opacity=".8"/>`).join('');
+    let moon;
+    if (M.up && M.rise && M.set) { const [x, y] = pos((now - M.rise) / (M.set - M.rise));
+      moon = `<path d="M30 150 A140 120 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="3"/><circle cx="${x}" cy="${y}" r="26" fill="rgba(230,235,255,.18)"/>` + moonSvg(+x.toFixed(1), +y.toFixed(1), 16, M.phase, M.frac); }
+    else moon = `<g opacity=".55">${moonSvg(30, 136, 13, M.phase, M.frac)}</g><text x="170" y="118" fill="#fff" font-size="20" text-anchor="middle" opacity=".85">Mond unter dem Horizont</text>`;
+    body = stars + base + moon + `<text x="170" y="184" fill="#fff" font-size="19" text-anchor="middle" opacity=".85">${pct} %</text>` + lbl('i-moonrise', M.rise ? hm(M.rise) : '–', 'i-moonset', M.set ? hm(M.set) : '–');
+    svg.setAttribute('aria-label', `Mond: ${ASTRO.name(M.phase)}, ${pct} % beleuchtet, Aufgang ${M.rise ? hm(M.rise) : '–'}, Untergang ${M.set ? hm(M.set) : '–'}`);
+  }
+  svg.setAttribute('viewBox', '0 0 340 200');
+  svg.innerHTML = body;
+  // Handy: kompakte Zeile unter dem Datum
+  const ic = id => `<svg class="i"><use href="#${id}"/></svg>`;
+  $('#astro').innerHTML = `<span title="Sonnenaufgang">${ic('i-sunrise')}${hm(sr)}</span><span title="Sonnenuntergang">${ic('i-sunset')}${hm(ss)}</span>` +
+    (M ? `<span title="Mond: ${esc(ASTRO.name(M.phase))}"><svg class="mph" viewBox="0 0 34 34">${moonSvg(17, 17, 15, M.phase, M.frac)}</svg>${M.up ? 'bis ' + (M.set ? hm(M.set) : '–') : 'ab ' + (M.rise ? hm(M.rise) : '–')} · ${pct} %</span>` : '');
+}
+function renderAlertline() {
+  const parts = [];
+  if (D.alerts?.length) parts.push(D.alerts.map(a => a.headline_de || a.event_de).join(' · '));
+  if (D.route?.best.delay > 600) parts.push(`Viel Stau: +${fmtDur(D.route.best.delay)} auf dem ${D.route.label}`);
+  $('#alertline').innerHTML = parts.length ? `<svg class="i"><use href="#i-warn"/></svg><span>${esc(parts.join(' — '))}</span>` : '';
+}
+
+/* ---------- Pendeln ---------- */
+let cMap, cLayers, incAt = 0, incPts = null;
+function commuteDir() {
+  const now = new Date(), m = mode(), mins = now.getHours()*60 + now.getMinutes();
+  let d = (m === 'abend' || m === 'nacht' || !isWorkday(now)) ? 'tomorrow' : mins < toMin(S.switchAt) ? 'work' : 'home';
+  if (flip) d = d === 'home' ? 'work' : 'home';
+  return d;
+}
+/* Google Routes API: Fahrzeit mit Live-Verkehr wie in Google Maps (sparsam: Zwischenspeicher 10 Min., Monatsdeckel) */
+let gCache = null;
+function decodePolyline(str) {
+  const pts = []; let i = 0, lat = 0, lng = 0;
+  while (i < str.length) {
+    for (const k of [0, 1]) { let b, sh = 0, r = 0; do { b = str.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32);
+      const d = r & 1 ? ~(r >> 1) : r >> 1; if (k) lng += d; else lat += d; }
+    pts.push([lat / 1e5, lng / 1e5]);
+  }
+  return pts;
+}
+function gBudget(add) {
+  const k = 'briefing-gcount', m = new Date().toISOString().slice(0, 7);
+  let c = {}; try { c = JSON.parse(localStorage.getItem(k)) || {}; } catch {}
+  if (c.m !== m) c = {m, n: 0};
+  if (add) { c.n++; try { localStorage.setItem(k, JSON.stringify(c)); } catch {} }
+  return c.n;
+}
+async function googleRoutes(from, to, arriveAt, dir) {
+  const key = [dir, from.lat, from.lon, to.lat, to.lon, arriveAt ? +arriveAt : ''].join('|');
+  if (gCache && gCache.key === key && Date.now() - gCache.at < 10 * 60e3) return gCache.routes;
+  if (document.hidden && gCache?.key === key) return gCache.routes;
+  if (gBudget() >= 3000) throw new Error('Monatsdeckel erreicht');
+  const body = {origin: {location: {latLng: {latitude: from.lat, longitude: from.lon}}}, destination: {location: {latLng: {latitude: to.lat, longitude: to.lon}}},
+    travelMode: 'DRIVE', routingPreference: 'TRAFFIC_AWARE_OPTIMAL', computeAlternativeRoutes: !arriveAt, languageCode: 'de-DE', units: 'METRIC'};
+  if (arriveAt) {   // Google kennt für Autofahrten nur die Abfahrtszeit: ungefähr zurückrechnen
+    const est = gCache?.routes?.[0]?.sec || D.route?.best?.sec || 1800;
+    body.departureTime = new Date(Math.max(Date.now() + 60e3, +arriveAt - est * 1000)).toISOString();
+  }
+  gBudget(true);
+  // volle Seitenadresse als Referrer mitsenden, sonst greift die Website-Einschränkung des Keys mit Pfad nicht
+  const r = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {method: 'POST', referrerPolicy: 'no-referrer-when-downgrade',
+    headers: {'Content-Type': 'application/json', 'X-Goog-Api-Key': S.gk, 'X-Goog-FieldMask': 'routes.duration,routes.staticDuration,routes.distanceMeters,routes.polyline.encodedPolyline'},
+    body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { const m = j.error?.message || '', why = /referer|referrer/i.test(m) ? 'Website-Einschränkung passt nicht zur Adresse' : /not been used|disabled|SERVICE_DISABLED/i.test(m + JSON.stringify(j.error?.details || '')) ? 'Routes API im Projekt nicht aktiviert' : /billing/i.test(m) ? 'Abrechnung nicht eingerichtet' : /blocked|API_KEY_SERVICE_BLOCKED/i.test(m + JSON.stringify(j.error?.details || '')) ? 'Key ist nicht für die Routes API freigegeben' : m.slice(0, 120);
+    throw new Error((j.error?.status || 'HTTP ' + r.status) + (why ? ' (' + why + ')' : '')); }
+  if (!j.routes?.length) throw new Error('keine Route');
+  const sec = d => parseFloat(d) || 0;
+  const routes = j.routes.map(x => ({sec: sec(x.duration), delay: Math.max(0, sec(x.duration) - sec(x.staticDuration)), len: x.distanceMeters,
+    dep: arriveAt ? new Date(+arriveAt - sec(x.duration) * 1000) : new Date(), pts: decodePolyline(x.polyline.encodedPolyline)}));
+  gCache = {key, at: Date.now(), routes};
+  return routes;
+}
+async function loadCommute() {
+  $('#cErr').textContent = '';
+  try {
+    if (!S.home.addr || !S.work.addr) { $('#cErr').textContent = 'Wohnort und Arbeitsort in den Einstellungen eintragen (Orte).'; return; }
+    const home = await geocode(S.home), work = await geocode(S.work);
+    const dir = commuteDir();
+    const from = dir === 'home' ? work : home, to = dir === 'home' ? home : work;
+    let arriveAt = null, label = dir === 'home' ? 'Heimweg' : 'Weg zur Arbeit';
+    if (dir === 'tomorrow') {
+      const nd = nextWorkday(new Date()), [h, mi] = S.arrive.split(':').map(Number);
+      arriveAt = new Date(nd.getFullYear(), nd.getMonth(), nd.getDate(), h, mi);
+      label = `Weg zur Arbeit am ${WD[nd.getDay()]}`;
+    }
+    let routes, live = false, ttErr = '', src = '';
+    if (S.gk) {
+      try { routes = await googleRoutes(from, to, arriveAt, dir); if (routes) { live = true; src = 'Google'; } }
+      catch (e) { ttErr = 'Google: ' + e.message; }
+    }
+    if (!routes && S.tt) {
+      try {
+        let u = `https://api.tomtom.com/routing/1/calculateRoute/${from.lat},${from.lon}:${to.lat},${to.lon}/json?key=${encodeURIComponent(S.tt)}&traffic=true&travelMode=car&routeRepresentation=polyline&computeTravelTimeFor=all&language=de-DE`;
+        u += arriveAt ? `&arriveAt=${encodeURIComponent(localISO(arriveAt))}` : '&maxAlternatives=2';
+        const j = await getJSON(u);
+        routes = j.routes.map(r => ({sec: r.summary.travelTimeInSeconds, delay: r.summary.trafficDelayInSeconds || 0, len: r.summary.lengthInMeters,
+          dep: new Date(r.summary.departureTime), pts: r.legs.flatMap(l => l.points.map(p => [p.latitude, p.longitude]))}));
+        live = true; src = 'TomTom';
+      } catch (e) { ttErr = (ttErr ? ttErr + ' · ' : '') + e.message; }
+    }
+    if (!routes) {   // ohne Key oder wenn TomTom streikt: Route ohne Live-Verkehr
+      const j = await getJSON(`https://router.project-osrm.org/route/v1/driving/${from.lon},${from.lat};${to.lon},${to.lat}?overview=full&geometries=geojson&alternatives=true`);
+      routes = j.routes.map(r => ({sec: r.duration, delay: 0, len: r.distance, pts: r.geometry.coordinates.map(c => [c[1], c[0]])}));
+    }
+    if (ttErr) $('#cErr').textContent = live ? `${ttErr} – Fahrzeit von TomTom.` : `Verkehr gerade nicht abrufbar (${ttErr}) – Route ohne Live-Verkehr.`;
+    routes.sort((a, b) => a.sec - b.sec);
+    D.route = {label, best: routes[0], routes, live, src, dir, from, to, arriveAt};
+    renderCommute();
+    if (!live) $('#cInc').innerHTML = S.tt ? '<li class="mute">Meldungen gerade nicht verfügbar.</li>' : '<li class="mute">Für Unfall- und Baustellenmeldungen einen TomTom-Key in den Einstellungen eintragen.</li>';
+    else if (Date.now() - incAt > 15*60e3 || incPts !== routes[0].pts.length) { incAt = Date.now(); incPts = routes[0].pts.length; loadIncidents(routes[0].pts); }
+  } catch (e) { fail('#cErr', 'Route', e); setTile('tc', null, '–', 'nicht verfügbar'); }
+  renderAlertline();
+}
+function localISO(d) { const o = -d.getTimezoneOffset(); return `${ymd(d)}T${hm(d)}:00${o >= 0 ? '+' : '-'}${p2(Math.floor(Math.abs(o)/60))}:${p2(Math.abs(o)%60)}`; }
+function renderCommute() {
+  const R = D.route, b = R.best, now = new Date();
+  const acc = getComputedStyle(document.body).getPropertyValue('--acc').trim() || '#0a5cff';
+  const RC = [acc, '#8a8f99', '#b3b8c2'];
+  $('#cTitle').textContent = R.label;
+  $('#cFlip span').textContent = flip ? 'Zurück zur Automatik' : (R.dir === 'home' ? 'Stattdessen: zur Arbeit' : 'Stattdessen: nach Hause');
+  $('#cTime').innerHTML = `${Math.round(b.sec/60)}<small> Min.</small>`;
+  const lvl = b.delay > 600 ? 'b-bad' : b.delay > 180 ? 'b-warn' : 'b-ok';
+  const stau = R.live ? (b.delay > 600 ? '+' + fmtDur(b.delay) + ' Stau' : b.delay > 90 ? '+' + fmtDur(b.delay) + ' Verkehr' : 'freie Fahrt') : 'ohne Live-Verkehr';
+  $('#cFacts').innerHTML = [
+    `<span class="badge ${R.live ? lvl : 'b-warn'}">${stau}</span>`,
+    `<span class="nowrap">${(b.len/1000).toFixed(1).replace('.', ',')} km</span>`,
+    R.arriveAt ? '' : `<span class="nowrap">Ankunft ca. ${hm(new Date(+now + b.sec*1000))} Uhr</span>`,
+    R.src ? `<span class="small mute nowrap">Verkehr: ${R.src}</span>` : ''
+  ].join('');
+  let tip = '';
+  if (R.arriveAt && b.dep) tip = `Für ${S.arrive} Uhr Ankunft: losfahren um ${hm(b.dep)} Uhr (Prognose).`;
+  else if (R.dir === 'work') {
+    const [h, mi] = S.arrive.split(':').map(Number), latest = new Date(new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, mi) - b.sec*1000);
+    tip = latest > now ? `Spätestens um ${hm(latest)} Uhr losfahren, um ${S.arrive} Uhr da zu sein.` : `Ankunft um ${S.arrive} Uhr ist nicht mehr zu schaffen.`;
+  } else tip = `Jetzt los = zu Hause um ${hm(new Date(+now + b.sec*1000))} Uhr.`;
+  $('#cTip').textContent = tip;
+  D.route.tipText = tip;
+  { const [ah, am] = S.arrive.split(':').map(Number);
+    D.route.leave = R.arriveAt && b.dep ? b.dep : R.dir === 'work' ? new Date(new Date(now.getFullYear(), now.getMonth(), now.getDate(), ah, am) - b.sec * 1000) : null; }
+  scheduleBoard();
+  setTile('tc', R.label.replace('Weg zur Arbeit', 'Zur Arbeit'), `${Math.round(b.sec/60)} Min.`, stau);
+  peek('commute', `${Math.round(b.sec/60)} Min. · ${stau}`);
+  $('#cAlts').innerHTML = R.routes.map((r, i) => `<li class="row"><span><span class="dot" style="background:${RC[i]}"></span>${i ? `Alternative ${i} <span class="mute">(+${Math.round((r.sec - b.sec)/60)} Min.)</span>` : 'Schnellste Route'}</span><span class="nowrap">${Math.round(r.sec/60)} Min. · ${(r.len/1000).toFixed(0)} km</span></li>`).join('');
+  $('#cNav').href = `https://www.google.com/maps/dir/?api=1&origin=${R.from.lat},${R.from.lon}&destination=${R.to.lat},${R.to.lon}&travelmode=driving`;
+  if (!window.L) return;
+  if (!cMap) {
+    cMap = L.map('cMap', {zoomControl: false});
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 18, attribution: '© OpenStreetMap'}).addTo(cMap);
+    if (S.tt) L.tileLayer(`https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${encodeURIComponent(S.tt)}`, {opacity: .85, maxZoom: 18}).addTo(cMap);
+  }
+  if (cLayers) cLayers.remove();
+  const lines = R.routes.map((r, i) => L.polyline(r.pts, {color: RC[i], weight: i ? 4 : 6, opacity: i ? .7 : .95})).reverse();
+  cLayers = L.layerGroup(lines)
+    .addLayer(L.circleMarker([R.from.lat, R.from.lon], {radius: 7, color: '#fff', weight: 2, fillColor: '#222', fillOpacity: 1}))
+    .addLayer(L.circleMarker([R.to.lat, R.to.lon], {radius: 8, color: '#fff', weight: 2, fillColor: acc, fillOpacity: 1})).addTo(cMap);
+  cMap.invalidateSize();
+  cMap.fitBounds(L.latLngBounds(b.pts), {padding: [20, 20]});
+}
+const ICAT = {1:'Unfall',2:'Nebel',3:'Gefahr',4:'Regen',5:'Glätte',6:'Stau',7:'Fahrstreifen gesperrt',8:'Straße gesperrt',9:'Baustelle',10:'Wind',11:'Überflutung',14:'Liegengebliebenes Fahrzeug'};
+async function loadIncidents(pts) {
+  try {
+    const lats = pts.map(p => p[0]), lons = pts.map(p => p[1]);
+    const bbox = [Math.min(...lons) - .01, Math.min(...lats) - .01, Math.max(...lons) + .01, Math.max(...lats) + .01].join(',');
+    const fields = '{incidents{type,geometry{type,coordinates},properties{iconCategory,magnitudeOfDelay,events{description},from,to,delay,roadNumbers}}}';
+    const j = await getJSON(`https://api.tomtom.com/traffic/services/5/incidentDetails?key=${encodeURIComponent(S.tt)}&bbox=${bbox}&fields=${encodeURIComponent(fields)}&language=de-DE&timeValidityFilter=present`);
+    const sample = pts.filter((_, i) => i % 5 === 0);
+    const near = c => sample.some(p => Math.hypot((p[0] - c[1]) * 111, (p[1] - c[0]) * 73) < .3);
+    const inc = (j.incidents || []).filter(i => { const g = i.geometry; return (g.type === 'Point' ? [g.coordinates] : g.coordinates).some(near); })
+      .sort((a, b) => (b.properties.magnitudeOfDelay || 0) - (a.properties.magnitudeOfDelay || 0)).slice(0, 6);
+    D.inc = inc; scheduleBoard();
+    $('#cInc').innerHTML = inc.length ? inc.map(i => { const p = i.properties;
+      return `<li><strong>${esc(ICAT[p.iconCategory] || 'Meldung')}${p.roadNumbers?.length ? ' · ' + esc(p.roadNumbers.join(', ')) : ''}</strong>${p.delay ? ` <span class="badge b-warn">+${fmtDur(p.delay)}</span>` : ''}<br><span class="small mute">${esc(p.events?.[0]?.description || '')}${p.from ? ' – ' + esc(p.from) + ' → ' + esc(p.to) : ''}</span></li>`; }).join('')
+      : '<li class="mute">Keine Meldungen auf der Strecke.</li>';
+  } catch (e) { $('#cInc').innerHTML = `<li class="mute">Meldungen nicht abrufbar (${esc(e.message)}).</li>`; }
+}
+
+/* ---------- Wetter ---------- */
+const WT = [[0,'klar'],[1,'überwiegend klar'],[2,'teils bewölkt'],[3,'bedeckt'],[45,'Nebel'],[48,'Reifnebel'],[51,'Nieselregen'],[56,'gefrierender Niesel'],[61,'Regen'],[66,'gefrierender Regen'],[71,'Schnee'],[77,'Schneegriesel'],[80,'Regenschauer'],[85,'Schneeschauer'],[95,'Gewitter']];
+const wText = c => { let t = WT[0][1]; for (const [k, v] of WT) if (c >= k) t = v; return t; };
+const isSnow = c => (c >= 71 && c <= 77) || c === 85 || c === 86;
+function wIcon(c, night) {
+  // Wettersymbole mit Farbverläufen (Verläufe einmal oben im Symbol-Sprite definiert)
+  const sun = (x, y, r) => night
+    ? `<path d="M${x+r*.35} ${y-r}a${r} ${r} 0 1 0 ${r*.75} ${r*1.55}A${r*.8} ${r*.8} 0 0 1 ${x+r*.35} ${y-r}z" fill="url(#gMoon)"/>`
+    : `<circle cx="${x}" cy="${y}" r="${r*1.45}" fill="#ffc94d" opacity=".22"/><circle cx="${x}" cy="${y}" r="${r}" fill="url(#gSun)"/>`;
+  const cloud = (dark, dy = 0) => `<path transform="translate(0 ${dy})" d="M19 47h27a10.5 10.5 0 0 0 1.6-20.9A14.5 14.5 0 0 0 19.6 28.6 9.2 9.2 0 0 0 19 47z" fill="url(#${dark ? 'gCloudD' : 'gCloud'})" stroke="rgba(70,90,120,.3)" stroke-width="1.2"/>`;
+  const drop = x => `<path d="M${x} 52.5c0 2.1-1.4 3.6-3.1 3.6s-3.1-1.5-3.1-3.6c0-1.9 3.1-6.3 3.1-6.3s3.1 4.4 3.1 6.3z" transform="translate(0 2)" fill="url(#gDrop)"/>`;
+  const flake = x => `<g transform="translate(${x} 55)" stroke="#8fbcff" stroke-width="2" stroke-linecap="round"><path d="M0-4v8M-3.5-2l7 4M-3.5 2l7-4"/></g>`;
+  let g;
+  if (c <= 1) g = sun(32, 32, 13);
+  else if (c === 2) g = sun(24, 24, 10) + cloud(false, 4);
+  else if (c === 3) g = cloud(false, -2);
+  else if (c <= 48) g = cloud(false, -6) + '<g stroke="#a9b7cb" stroke-width="3.2" stroke-linecap="round"><path d="M14 50h36M20 57h26"/></g>';
+  else if (c >= 95) g = cloud(true, -4) + '<path d="M33 40l-8 12h7l-4 10 12-14h-7l4-8z" fill="url(#gBolt)"/>';
+  else if (isSnow(c)) g = cloud(false, -4) + [21, 32, 43].map(flake).join('');
+  else if (c >= 80) g = sun(22, 20, 9) + cloud(false, -2) + [26, 38].map(drop).join('');
+  else g = cloud(c >= 63, -4) + [24, 34, 44].map(drop).join('');
+  return `<svg viewBox="0 0 64 64" aria-hidden="true">${g}</svg>`;
+}
+let rMap;
+// DWD ICON (D2 → EU → global) bevorzugen; Lücken wie Regenwahrscheinlichkeit aus dem Standardmodell füllen
+function mergeModels(j, pri, sec) {
+  let used = 0, total = 0;
+  for (const grp of ['current', 'hourly', 'daily']) {
+    const g = j[grp]; if (!g) continue;
+    const base = new Set(Object.keys(g).map(k => k.replace('_' + pri, '').replace('_' + sec, '')));
+    base.forEach(k => {
+      if (k === 'time' || k === 'interval') return;
+      const a = g[k + '_' + pri], b = g[k + '_' + sec];
+      if (a === undefined && b === undefined) return;
+      if (Array.isArray(a) || Array.isArray(b)) {
+        g[k] = (a || b).map((v, i) => { const own = a && a[i] != null; if (grp === 'hourly' && k === 'temperature_2m') { total++; if (own) used++; } return own ? a[i] : b ? b[i] : null; });
+      } else g[k] = a != null ? a : b;
+      delete g[k + '_' + pri]; delete g[k + '_' + sec];
+    });
+  }
+  j.dwdShare = total ? used / total : 0;
+  return j;
+}
+async function loadWeather() {
+  $('#wErr').textContent = '';
+  if (S.home.lat == null && S.home.addr) try { await geocode(S.home); } catch {}
+  const {lat, lon} = S.home;
+  if (lat == null) { $('#wErr').textContent = 'Wohnort in den Einstellungen eintragen (Orte).'; return; }
+  try {
+    D.weather = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,wind_speed_10m,weather_code,is_day,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,uv_index_max&timezone=Europe%2FBerlin&forecast_days=7&models=icon_seamless,best_match`);
+    D.weather = mergeModels(D.weather, 'icon_seamless', 'best_match');
+    renderWeather(); drawArc();
+  } catch (e) { fail('#wErr', 'Wetter', e); }
+  try { const j = await getJSON(`https://api.brightsky.dev/alerts?lat=${lat}&lon=${lon}`); D.alerts = j.alerts || []; renderAlerts(); } catch { D.alerts = []; }
+  try {
+    const a = await getJSON(`https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=european_aqi,alder_pollen,birch_pollen,grass_pollen,mugwort_pollen,ragweed_pollen&timezone=Europe%2FBerlin`);
+    const c = a.current, names = {alder_pollen:'Erle', birch_pollen:'Birke', grass_pollen:'Gräser', mugwort_pollen:'Beifuß', ragweed_pollen:'Ambrosia'};
+    const pol = Object.keys(names).filter(k => c[k] > 10).map(k => `${names[k]} ${c[k] > 50 ? 'stark' : 'mäßig'}`);
+    const aq = c.european_aqi, aqT = aq <= 20 ? 'sehr gut' : aq <= 40 ? 'gut' : aq <= 60 ? 'mäßig' : aq <= 80 ? 'schlecht' : 'sehr schlecht';
+    $('#wAir').textContent = `Luftqualität ${aqT} (AQI ${aq})` + (pol.length ? ` · Pollen: ${pol.join(', ')}` : ' · kaum Pollenflug') + (D.weather ? ` · UV max. ${Math.round(D.weather.daily.uv_index_max[0])}` : '') + (D.weather?.dwdShare > .5 ? ' · Modell: DWD ICON' : '');
+  } catch {}
+  loadRadar(); renderAlertline();
+}
+const precipKind = (code, t) => code === 56 || code === 57 || code === 66 || code === 67 ? 'Eisregen'
+  : isSnow(code) || (code >= 51 && t <= 0.3) ? 'Schnee' : code >= 51 && t <= 1.5 ? 'Schneeregen' : 'Regen';
+const condText = (code, t) => code >= 51 && code < 95 ? (code >= 80 ? precipKind(code, t) + 'schauer' : precipKind(code, t)).replace('Schneeregenschauer', 'Schneeregen') : wText(code);
+// UV-Index: aktuelle Stunde, Einstufung nach WHO
+function uvNow() { if (!D.weather) return null; const t = new Date(); t.setMinutes(0, 0, 0); const h = hourly().find(x => +x.t === +t); return h ? h.uv : null; }
+function uvSep(v) { return v == null ? '' : ' ' + uvTag(v, '· '); }
+function uvTag(v, pre = '') {
+  if (v == null) return '';
+  const u = Math.round(v), [txt, col] = u <= 2 ? ['niedrig', '#2fbf71'] : u <= 5 ? ['mäßig', '#f2c12e'] : u <= 7 ? ['hoch', '#f08a24'] : u <= 10 ? ['sehr hoch', '#e5484d'] : ['extrem', '#9b5de5'];
+  return `<span class="uv" style="--u:${col}" title="UV-Index ${u} (${txt})">${pre ? `<b class="sep">${pre}</b>` : ''}<i></i>UV ${u}${u >= 3 ? ' ' + txt : ''}</span>`;
+}
+function hourly() {
+  const w = D.weather.hourly;
+  return w.time.map((t, i) => ({t: parseLocal(t), temp: w.temperature_2m[i], app: w.apparent_temperature[i], pp: w.precipitation_probability[i],
+    mm: w.precipitation[i], wind: w.wind_speed_10m[i], code: w.weather_code[i], day: w.is_day[i], uv: w.uv_index ? w.uv_index[i] : null}));
+}
+const wetH = h => h.pp >= 50 || h.mm >= 0.2;
+function renderWeather() {
+  const w = D.weather, c = w.current, d = w.daily, now = new Date(), m = mode(), late = m === 'abend' || m === 'nacht';
+  const H = hourly(), hrs = H.filter(x => x.t >= new Date(now - 3600e3)).slice(0, 13);
+  const cond = condText(c.weather_code, c.temperature_2m);
+  $('#wNow').innerHTML = `${wIcon(c.weather_code, !c.is_day)}
+    <div class="wt"><b>${Math.round(c.temperature_2m)}°</b><span>${esc(cond)}</span></div>
+    <div class="wmeta">Gefühlt ${Math.round(c.apparent_temperature)}° · Wind ${Math.round(c.wind_speed_10m)} km/h · Sonne ${hm(parseLocal(d.sunrise[0]))}–${hm(parseLocal(d.sunset[0]))}</div>`;
+  // Kernaussage: was passiert in den nächsten Stunden?
+  const next = hrs.slice(0, 12), kindOf = x => precipKind(x.code, x.temp);
+  let focus;
+  if (late) {
+    const tm = H.filter(x => ymd(x.t) === ymd(addDays(now, 1)) && x.t.getHours() >= 6 && x.t.getHours() <= 20), wf = tm.find(wetH);
+    focus = `Morgen ${Math.round(d.temperature_2m_min[1])}° bis ${Math.round(d.temperature_2m_max[1])}°, ${wf ? kindOf(wf) + ' ab ' + wf.t.getHours() + ' Uhr' : 'trocken'}.`;
+  } else if (next[0] && wetH(next[0])) {
+    const dry = next.find(wx => !wetH(wx));
+    focus = `${kindOf(next[0])} ${dry ? 'noch bis ca. ' + dry.t.getHours() + ' Uhr, danach trocken' : 'hält bis in den Abend an'}.`;
+  } else {
+    const wf = next.find(wetH);
+    focus = wf ? `Noch trocken – ${kindOf(wf)} ab ca. ${wf.t.getHours()} Uhr.` : 'Trocken in den nächsten 12 Stunden.';
+  }
+  const ice = H.filter(x => x.t >= now && x.t < new Date(+now + 18*36e5)).some((x, i, a) => x.temp <= 1 && (wetH(x) || (a[i-1] && wetH(a[i-1]))));
+  if (ice) focus += ' Glättegefahr!';
+  else if (d.temperature_2m_min[late ? 1 : 0] <= 0) focus += late ? ' Morgen früh Frost – Scheiben kratzen.' : ' Frost – Scheiben ggf. kratzen.';
+  $('#wNote').className = 'focus' + (ice ? ' warn' : '');
+  $('#wNote').innerHTML = `<svg class="i"><use href="#${ice ? 'i-warn' : 'i-sun'}"/></svg><span>${esc(focus)}</span>`;
+  D.wNote = focus;
+  $('#wHours').innerHTML = hrs.map((x, i) => `<div class="hcell${i === 0 ? ' now' : ''}"><div class="h">${i === 0 ? 'Jetzt' : p2(x.t.getHours())}</div>${wIcon(x.code, !x.day)}<div class="t">${Math.round(x.temp)}°</div><div class="pb" title="${x.pp} % Niederschlag"><i style="width:${x.pp}%;${isSnow(x.code) || x.temp <= 1 ? 'background:#9cc4ff' : ''}"></i></div></div>`).join('');
+  const di = late ? [1, 2, 3] : [0, 1, 2];
+  $('#wDays').innerHTML = di.map(i => { const dt = parseLocal(d.time[i]);
+    return `<div class="day"><span class="n">${i === 0 ? 'Heute' : i === 1 ? 'Morgen' : WD[dt.getDay()]}</span>${wIcon(d.weather_code[i])}<span class="t">${Math.round(d.temperature_2m_max[i])}° <span>/ ${Math.round(d.temperature_2m_min[i])}°</span></span><span class="r">${d.precipitation_probability_max[i]} % · ${esc(condText(d.weather_code[i], d.temperature_2m_max[i]))}</span></div>`; }).join('');
+  if (late) setTile('tw', null, `${Math.round(d.temperature_2m_min[1])}° / ${Math.round(d.temperature_2m_max[1])}°`, 'Morgen: ' + condText(d.weather_code[1], d.temperature_2m_max[1]));
+  else setTile('tw', null, `${Math.round(c.temperature_2m)}°`, focus);
+  peek('weather', `${late ? '' : Math.round(c.temperature_2m) + '° · '}${focus}`);
+  renderRun();
+  buildChecklist();
+}
+const titleCase = s => s.toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase());
+function renderAlerts() {
+  const now = new Date();
+  const f = s => { const d = new Date(s); return (ymd(d) === ymd(now) ? '' : WD[d.getDay()] + ' ') + hm(d) + ' Uhr'; };
+  $('#wAlerts').innerHTML = D.alerts.filter(a => new Date(a.expires) > now).map(a => { const on = new Date(a.onset) <= now;
+    return `<span class="wwarn" title="${esc(a.headline_de || '')}"><svg class="i"><use href="#i-warn"/></svg>${esc(titleCase(a.event_de || (a.headline_de || 'Warnung').replace(/^amtliche (unwetter)?warnung vor /i, '')))} · ${on ? 'bis ' + esc(f(a.expires)) : 'ab ' + esc(f(a.onset))}</span>`; }).join('');
+  renderAlertline();
+}
+
+/* ---------- Laufen: nächste Laufzeiten, gefühlte Temperatur, Kleidung ---------- */
+function runSlots(n = 4) {
+  const now = new Date(), base = dayStart(now), out = [];
+  const last = D.weather ? parseLocal(D.weather.hourly.time[D.weather.hourly.time.length - 1]) : addDays(now, 7);
+  for (let k = 0; k < 8 && out.length < n; k++) {
+    const day = addDays(base, k), dow = day.getDay();
+    const times = dow === 0 ? [S.runS] : dow >= 1 && dow <= 5 ? [S.runM, S.runE] : [];
+    for (const t of times.filter(Boolean)) {
+      const [hh, mm] = t.split(':').map(Number), dt = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hh, mm);
+      if (dt > new Date(now - 20*60e3) && dt <= last) out.push(dt);
+    }
+  }
+  return out.slice(0, n);
+}
+function runInfo(dt) {
+  const H = hourly(), d = D.weather.daily;
+  const x = H.reduce((b, y) => Math.abs(y.t - dt) < Math.abs(b.t - dt) ? y : b, H[0]);
+  const di = d.time.findIndex(s => s === ymd(dt)), sr = di >= 0 ? parseLocal(d.sunrise[di]) : null, ss = di >= 0 ? parseLocal(d.sunset[di]) : null;
+  const dark = sr && (dt < new Date(+sr + 15*60e3) || dt > new Date(+ss - 15*60e3));
+  const i = H.indexOf(x), before = H.slice(Math.max(0, i - 6), i);
+  const ice = x.temp <= 1 && (wetH(x) || before.some(wetH));
+  const a = x.app, kit = [];
+  if (a >= 20) kit.push('Kurzarm-Shirt', 'Kurze Hose', 'Kappe & Sonnenschutz');
+  else if (a >= 14) kit.push('Kurzarm-Shirt', 'Kurze Hose');
+  else if (a >= 9) kit.push('Dünnes Langarmshirt', 'Kurze Hose oder 3/4-Tight');
+  else if (a >= 4) kit.push('Langarm-Funktionsshirt', 'Lange Tight', 'Dünne Handschuhe');
+  else if (a >= 0) kit.push('Langarm-Funktionsshirt', 'Leichte Laufjacke', 'Lange Tight', 'Handschuhe', 'Stirnband');
+  else if (a >= -6) kit.push('Thermo-Langarmshirt', 'Windabweisende Laufjacke', 'Thermo-Tight', 'Handschuhe', 'Mütze');
+  else kit.push('Funktions-Unterhemd', 'Thermo-Langarmshirt', 'Winddichte Jacke', 'Thermo-Tight', 'Dicke Handschuhe', 'Mütze', 'Schlauchschal');
+  if (x.pp >= 50 || x.mm >= 0.3) kit.push(x.temp <= 1.5 ? 'Wasserdichte Jacke' : 'Regenjacke', 'Kappe mit Schirm');
+  else if (x.wind >= 20 && a < 14) kit.push('Windweste');
+  if (dark) kit.push('Stirnlampe', 'Reflektoren');
+  if (ice) kit.push('Trailschuhe mit Profil');
+  let score = 100 - x.pp * .4 - Math.max(0, x.wind - 15) * 1.5 - (ice ? 35 : 0) - Math.max(0, -5 - x.temp) * 3 - Math.max(0, x.temp - 24) * 4 - (dark ? 5 : 0);
+  score = Math.max(0, Math.round(score));
+  return {dt, x, dark, ice, kit, score, runFeel: Math.round(a + 10)};
+}
+const runLabel = dt => { const now = new Date(), d0 = ymd(now), d1 = ymd(addDays(now, 1)), k = ymd(dt);
+  const day = k === d0 ? 'Heute' : k === d1 ? 'Morgen' : ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'][dt.getDay()];
+  return dt.getDay() === 0 ? `${day} · ${hm(dt)}` : `${day} ${dt.getHours() < 12 ? 'früh' : 'Abend'} · ${hm(dt)}`; };
+const scoreBadge = s => s >= 75 ? '<span class="score b-ok">gute Bedingungen</span>' : s >= 50 ? '<span class="score b-warn">geht so</span>' : '<span class="score b-bad">ungemütlich</span>';
+function renderRun() {
+  if (!D.weather) return;
+  const slots = runSlots().map(runInfo);
+  if (!slots.length) { $('#runMain').innerHTML = '<p class="mute">Keine Laufzeiten in den nächsten Tagen.</p>'; return; }
+  const r = slots[0], x = r.x;
+  const best = slots.slice(1, 3).find(s => s.score - r.score >= 15);
+  $('#runMain').innerHTML = `
+    <div class="row"><span class="rwhen">${esc(runLabel(r.dt))}</span>${scoreBadge(r.score)}</div>
+    <div class="rbig"><b>${Math.round(x.temp)}°</b><span>gefühlt ${Math.round(x.app)}° · beim Laufen wie ca. ${r.runFeel}°</span></div>
+    <div class="rcond">${esc(condText(x.code, x.temp))} · ${x.pp} % Niederschlag · Wind ${Math.round(x.wind)} km/h${r.dark ? ' · dunkel' : ''}</div>
+    <div class="kit">${r.kit.map(k => `<span>${esc(k)}</span>`).join('')}</div>
+    ${r.ice ? '<div class="focus warn"><svg class="i"><use href="#i-warn"/></svg><span>Glätte möglich – Trailschuhe, kurze Schritte, Kurven langsam.</span></div>' : ''}
+    ${best ? `<div class="focus"><svg class="i"><use href="#i-sun"/></svg><span>Tipp: ${esc(runLabel(best.dt))} sind die Bedingungen deutlich besser.</span></div>` : ''}`;
+  $('#runNext').innerHTML = slots.slice(1).map(s => `<li class="runrow"><span><strong>${esc(runLabel(s.dt))}</strong></span>${scoreBadge(s.score)}<span class="m">${Math.round(s.x.temp)}°, gefühlt ${Math.round(s.x.app)}° · ${s.x.pp} % · ${esc(s.kit.slice(0, 2).join(', '))}</span></li>`).join('');
+  peek('run', `${runLabel(r.dt)} · ${Math.round(x.temp)}°, läuft sich wie ${r.runFeel}° · ${r.kit.slice(0, 2).join(', ')}`);
+  // Wochenblick: alle Laufzeiten der kommenden 7 Tage, beste markiert
+  const wk = runSlots(14).map(runInfo), top = wk.reduce((b, s) => s.score > b.score ? s : b, wk[0]);
+  const col = s => s >= 75 ? 'var(--ok)' : s >= 50 ? 'var(--warn)' : 'var(--bad)';
+  $('#runWeek').innerHTML = wk.map(s => `<div class="wk${s === top ? ' best' : ''}" title="${esc(runLabel(s.dt))}"><b>${WD[s.dt.getDay()]} ${hm(s.dt)}</b><span class="v"><span class="dotS" style="background:${col(s.score)}"></span>${Math.round(s.x.temp)}° · ${s.x.pp} %</span></div>`).join('')
+    + (top ? `<p class="small mute" style="grid-column:1/-1;margin:4px 0 0">Bester Termin: <strong>${esc(runLabel(top.dt))}</strong> (${Math.round(top.x.temp)}°, ${top.x.pp} % Niederschlag)</p>` : '');
+  D.run = r; buildChecklist();
+}
+
+async function loadRadar() {
+  if (!window.L) return;
+  try {
+    const j = await getJSON('https://api.rainviewer.com/public/weather-maps.json');
+    const f = j.radar.past[j.radar.past.length - 1];
+    if (!rMap) {
+      rMap = L.map('rMap', {zoomControl: false}).setView(S.home.lat != null ? [S.home.lat, S.home.lon] : [51.1, 10.4], S.home.lat != null ? 7 : 5);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 10, attribution: '© OpenStreetMap · RainViewer'}).addTo(rMap);
+      if (S.home.lat != null) L.circleMarker([S.home.lat, S.home.lon], {radius: 6, color: '#fff', weight: 2, fillColor: '#222', fillOpacity: 1}).addTo(rMap);
+    }
+    if (rMap._radar) rMap._radar.remove();
+    rMap._radar = L.tileLayer(`${j.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`, {opacity: .7, maxNativeZoom: 7, maxZoom: 10}).addTo(rMap);
+    rMap.invalidateSize();
+  } catch {}
+}
+
+/* ---------- Termine ---------- */
+function parseICS(txt, cal, waste, from, to) {
+  const out = [], lines = txt.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
+  let ev = null;
+  const val = v => v.replace(/\\n/gi, ' ').replace(/\\([,;\\])/g, '$1');
+  const dt = v => { const m = v.match(/(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?/); if (!m) return null;
+    if (m[7]) return {d: new Date(Date.UTC(+m[1], m[2]-1, +m[3], +m[4], +m[5])), allDay: false};
+    return {d: new Date(+m[1], m[2]-1, +m[3], +(m[4]||0), +(m[5]||0)), allDay: !m[4]}; };
+  const expand = e => {
+    if (!e.rrule) return e.start >= from && e.start < to ? [e.start] : [];
+    const r = e.rrule, iv = +(r.INTERVAL || 1), until = r.UNTIL ? dt(r.UNTIL)?.d : null, cnt = r.COUNT ? +r.COUNT : Infinity, res = [];
+    const d = new Date(e.start);
+    for (let n = 0; n < 3000 && d < to && n < cnt && (!until || d <= until); n++) {
+      if (d >= from) res.push(new Date(d));
+      if (r.FREQ === 'DAILY') d.setDate(d.getDate() + iv);
+      else if (r.FREQ === 'WEEKLY') d.setDate(d.getDate() + 7*iv);
+      else if (r.FREQ === 'MONTHLY') d.setMonth(d.getMonth() + iv);
+      else if (r.FREQ === 'YEARLY') d.setFullYear(d.getFullYear() + iv);
+      else break;
+    }
+    return res;
+  };
+  for (const l of lines) {
+    if (l === 'BEGIN:VEVENT') { ev = {}; continue; }
+    if (l === 'END:VEVENT') { if (ev?.start) expand(ev).forEach(s => out.push({start: s, allDay: ev.allDay, title: ev.title || '(ohne Titel)', loc: ev.loc, cal, kind: waste ? 'muell' : 'kal'})); ev = null; continue; }
+    if (!ev) continue;
+    const m = l.match(/^([A-Z-]+)((?:;[^:]*)?):(.*)$/); if (!m) continue;
+    if (m[1] === 'DTSTART') { const r = dt(m[3]); if (r) { ev.start = r.d; ev.allDay = r.allDay; } }
+    else if (m[1] === 'SUMMARY') ev.title = val(m[3]);
+    else if (m[1] === 'LOCATION') ev.loc = val(m[3]);
+    else if (m[1] === 'RRULE') ev.rrule = Object.fromEntries(m[3].split(';').map(x => x.split('=')));
+  }
+  return out;
+}
+/* Abfuhrkalender als hochgeladene ICS-Datei, im Browser gespeichert */
+const wasteLoad = () => { try { return localStorage.getItem('briefing-waste') || ''; } catch { return ''; } };
+const wasteEnd = txt => { const ds = [...txt.matchAll(/DTSTART[^:]*:(\d{4})(\d{2})(\d{2})/g)].map(m => new Date(+m[1], m[2]-1, +m[3])); return ds.length ? new Date(Math.max(...ds)) : null; };
+function wasteInfo() {
+  const t = wasteLoad();
+  if (!t) { $('#sWasteInfo').textContent = 'Keine Datei geladen.'; return; }
+  const n = (t.match(/BEGIN:VEVENT/g) || []).length, end = wasteEnd(t);
+  $('#sWasteInfo').textContent = `${n} Abfuhrtermine geladen${end ? ', bis ' + end.toLocaleDateString('de-DE') : ''}.`;
+}
+// Veranstaltungsseite (z. B. Gemeinde-Websites mit TYPO3) ohne ICS: Termine aus dem HTML lesen
+const EVT_SKIP = /Gremien|Sitzungstermin|Sprechtag|ausschuss|Marktgemeinderat/i;
+function parseEventPage(html, base) {
+  const doc = new DOMParser().parseFromString(html, 'text/html'), out = [], seen = new Set();
+  const segs = el => { const r = [], w = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n;
+    while ((n = w.nextNode())) { if (n.parentElement.closest('script,style')) continue; const t = n.textContent.replace(/\s+/g, ' ').trim(); if (t) r.push(t); } return r; };
+  doc.querySelectorAll('h2, h3, h4').forEach(h => {
+    let box = h.parentElement;
+    while (box && box !== doc.body && !/Datum/.test(box.textContent)) box = box.parentElement;
+    if (!box || box === doc.body || box.querySelectorAll('h2, h3, h4').length > 1) return;
+    const title = h.textContent.replace(/\s+/g, ' ').trim(), sg = segs(box), all = sg.join(' ');
+    const d = all.match(/Datum\s*(\d{1,2})\.(\d{1,2})\.(\d{4})/); if (!title || !d) return;
+    const tm = all.match(/Uhrzeit\s*(\d{1,2})[:.](\d{2})/);
+    const start = new Date(+d[3], d[2] - 1, +d[1], tm ? +tm[1] : 0, tm ? +tm[2] : 0);
+    const ti = sg.indexOf(title), cat = ti >= 0 && sg[ti + 1] && !/^Datum/.test(sg[ti + 1]) ? sg[ti + 1] : '';
+    if (EVT_SKIP.test(cat) || EVT_SKIP.test(title)) return;
+    let loc = ''; const pi = sg.findIndex(x => /place/i.test(x));
+    if (pi >= 0) loc = sg[pi].replace(/^.*?place\.?\w*\s*/i, '') || sg[pi + 1] || '';
+    const a = box.querySelector('a[href*="termin"]') || h.querySelector('a') || box.querySelector('a[href]');
+    let link = ''; try { link = a ? new URL(a.getAttribute('href'), base).href : ''; } catch {}
+    const key = title + start.getTime(); if (seen.has(key)) return; seen.add(key);
+    out.push({title, start, allDay: !tm, loc: /^Icon|E-Mail|Website|Karte/i.test(loc) ? '' : loc, cat, link});
+  });
+  return out;
+}
+async function loadEvents() {
+  $('#eErr').textContent = '';
+  const today = dayStart(new Date()), to = addDays(today, 15), ev = [], errs = [];
+  const cals = S.ics.split('\n').map(l => l.split('|').map(s => s.trim())).filter(p => p[1]);
+  await Promise.all(cals.map(async ([name, url, flag]) => {
+    try { ev.push(...parseICS(await getText(url.replace(/^webcals?:/i, 'https:'), true), name, /m(ü|ue)ll/i.test(flag || ''), today, to)); } catch (e) { errs.push(`${name}: ${e.message}`); }
+  }));
+  // Veranstaltungen aus eingetragenen Kalendern (ICS) oder Feeds (RSS)
+  D.evt = [];
+  const evs = S.evt.split('\n').map(l => l.split('|').map(s => s.trim())).filter(p => p[1]);
+  await Promise.all(evs.map(async ([name, url]) => {
+    try {
+      const txt = await getText(url, true);
+      if (/<html|<!doctype html/i.test(txt.slice(0, 2000))) {
+        let list = parseEventPage(txt, url);
+        if (/seite-1\//.test(url)) { try { list = list.concat(parseEventPage(await getText(url.replace('seite-1/', 'seite-2/'), true), url)); } catch {} }
+        const nowT = Date.now(), seen = new Set();
+        list.filter(e => (e.allDay ? e.start >= today : e.start > nowT - 36e5) && e.start < addDays(today, 21) && !seen.has(e.title + +e.start) && seen.add(e.title + +e.start)).forEach(e => D.evt.push({...e, src: name}));
+      }
+      else if (txt.includes('BEGIN:VCALENDAR')) parseICS(txt, name, false, today, addDays(today, 21)).forEach(e => D.evt.push({...e, src: name}));
+      else { const x = new DOMParser().parseFromString(txt, 'text/xml');
+        [...x.querySelectorAll('item, entry')].slice(0, 15).forEach(it => { const g = s => it.querySelector(s)?.textContent?.trim() || '';
+          D.evt.push({title: g('title'), link: it.querySelector('link')?.getAttribute('href') || g('link'), start: null, src: name}); }); }
+    } catch (e) { errs.push(`${name}: ${e.message}`); }
+  }));
+  D.evt.sort((a, b) => (a.start || Infinity) - (b.start || Infinity));
+  const wTxt = wasteLoad();
+  if (wTxt) {
+    ev.push(...parseICS(wTxt, 'Müll', true, today, to));
+    const end = wasteEnd(wTxt);
+    if (end && end < addDays(today, 21)) errs.push(`Abfuhrkalender endet am ${end.toLocaleDateString('de-DE')} – bitte neue Datei laden`);
+  }
+  S.bday.split('\n').forEach(l => { const m = l.match(/^(.+?);\s*(\d{1,2})\.(\d{1,2})\.(\d{4})?/); if (!m) return;
+    for (const y of [today.getFullYear(), today.getFullYear() + 1]) { const d = new Date(y, m[3]-1, +m[2]);
+      if (d >= today && d < addDays(today, 31)) ev.push({start: d, allDay: true, title: `Geburtstag ${m[1].trim()}${m[4] ? ` (${y - m[4]})` : ''}`, kind: 'geb'}); } });
+  try {
+    const q = `countryIsoCode=DE&languageIsoCode=DE&subdivisionCode=DE-BY&validFrom=${ymd(today)}&validTo=${ymd(addDays(today, 60))}`;
+    const sh = await getJSON('https://openholidaysapi.org/SchoolHolidays?' + q);
+    Object.entries(HOL).forEach(([k, name]) => { const d = parseLocal(k); if (d >= today && d < addDays(today, 60)) ev.push({start: d, allDay: true, title: name, kind: 'feiertag'}); });
+    bridgeDays().forEach(d => ev.push({start: d, allDay: true, title: 'Brückentag – Urlaub nehmen?', kind: 'bruecke'}));
+    vacations().forEach(([a, b]) => { if (b >= today && a < addDays(today, 15)) ev.push({start: a < today ? today : a, allDay: true, title: `Urlaub bis ${b.getDate()}.${b.getMonth()+1}.`, kind: 'urlaub'}); });
+    sh.forEach(h => { const s = parseLocal(h.startDate), e = parseLocal(h.endDate);
+      ev.push({start: s < today ? today : s, allDay: true, title: `${h.name[0].text} (bis ${e.getDate()}.${e.getMonth()+1}.)`, kind: 'ferien'}); });
+  } catch (e) { errs.push('Feiertage: ' + e.message); }
+  ev.sort((a, b) => a.start - b.start);
+  D.events = ev;
+  if (errs.length) $('#eErr').textContent = 'Nicht geladen – ' + errs.join(' · ');
+  $('#eHint').textContent = cals.length || wTxt ? '' : 'Tipp: Unter Einstellungen deinen Kalender (ICS-Link) und die Abfuhrkalender-Datei eintragen.';
+  renderEvents();
+}
+const KIND = {kal: '', muell: 'Abfuhr', geb: 'Geburtstag', feiertag: 'Feiertag', ferien: 'Ferien', bruecke: 'Brückentag', urlaub: 'Urlaub'};
+function renderEvents() {
+  const now = new Date(), today = dayStart(now), tom = addDays(today, 1), m = mode(), late = m === 'abend' || m === 'nacht';
+  const dl = d => ymd(d) === ymd(today) ? 'Heute' : ymd(d) === ymd(tom) ? 'Morgen' : `${WD[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.`;
+  const waste = D.events.filter(e => e.kind === 'muell' && e.start >= today).slice(0, 3);
+  $('#eWaste').innerHTML = waste.map((e, wi) => { const t = dl(e.start), urgent = (t === 'Morgen' && late) || (t === 'Heute' && m === 'morgen');
+    return `<div class="waste ${urgent ? 'now' : ''}${wi > 0 ? ' more' : ''}"><svg class="i"><use href="#i-bin"/></svg><span><strong>${t}:</strong> ${esc(e.title)}${t === 'Morgen' && late ? ' – heute Abend rausstellen' : ''}</span></div>`; }).join('');
+  if (waste[0]) setTile('tx', 'Abfuhr', dl(waste[0].start), waste[0].title);
+  else { const f = D.events.find(e => e.kind === 'feiertag' || e.kind === 'ferien'); setTile('tx', f ? KIND[f.kind] : 'Abfuhr', f ? dl(f.start) : '–', f ? f.title : 'Abfuhrkalender eintragen'); }
+  const rest = D.events.filter(e => e.kind !== 'muell' && (e.allDay ? e.start >= today : e.start >= new Date(now - 1800e3)));
+  // eigene Termine & Geburtstage haben Vorrang, sonst Feiertage; abends erst ab morgen
+  const cand = rest.filter(e => !['ferien', 'bruecke', 'urlaub'].includes(e.kind) && (late ? e.start >= tom : true));
+  const nextE = cand.find(e => e.kind === 'kal' || e.kind === 'geb') || cand[0];
+  const wUrg = waste.find(e => (dl(e.start) === 'Morgen' && late) || dl(e.start) === 'Heute');
+  peek('events', wUrg ? `${dl(wUrg.start)}: ${wUrg.title}` : nextE ? `${nextE.allDay ? dl(nextE.start) : dl(nextE.start) + ' ' + hm(nextE.start)} · ${nextE.title}` : 'Keine Termine');
+  setTile('te', nextE && dl(nextE.start) === 'Morgen' ? 'Morgen' : nextE && dl(nextE.start) === 'Heute' ? 'Heute' : 'Nächster Termin', nextE ? (nextE.allDay ? (['Heute', 'Morgen'].includes(dl(nextE.start)) ? 'ganztags' : dl(nextE.start)) : (['Heute', 'Morgen'].includes(dl(nextE.start)) ? '' : dl(nextE.start) + ' ') + hm(nextE.start) + ' Uhr') : 'frei', nextE ? nextE.title : 'Keine Termine');
+  const groups = late ? [['Morgen', 1, 2], ['Nächste Tage', 2, 8]] : [['Heute', 0, 1], ['Morgen', 1, 2], ['Nächste Tage', 2, 8]];
+  const html = groups.map(([name, a, b]) => {
+    const items = rest.filter(e => e.start >= addDays(today, a) && e.start < addDays(today, b)).slice(0, 8);
+    // kompakt: Heute/Morgen mit max. 3 Einträgen, „Nächste Tage“ nur ausführlich
+    const extra = name === 'Nächste Tage' ? ' more' : '';
+    if (!items.length) return extra ? '' : `<div class="grp">${name}</div><p class="mute" style="margin:4px 0">Keine Termine.</p>`;
+    return `<div class="grp${extra}">${name}</div><ul class="list${extra}">${items.map((e, ii) => `<li class="ev${ii > 2 ? ' more' : ''}"><span class="t">${b > 2 ? `${WD[e.start.getDay()]} ${e.start.getDate()}.${e.allDay ? '' : `<small>${hm(e.start)}</small>`}` : e.allDay ? 'ganztags' : hm(e.start)}</span><span>${esc(e.title)}${e.loc ? `<br><span class="small mute">${esc(e.loc)}</span>` : ''}${KIND[e.kind] || e.cal ? ` <span class="badge b-acc">${esc(KIND[e.kind] || e.cal)}</span>` : ''}</span></li>`).join('')}</ul>`;
+  }).join('');
+  $('#eList').innerHTML = html || '<p class="mute">Keine Termine in den nächsten Tagen.</p>';
+  const grp = []; (D.evt || []).forEach(e => { const g = grp.find(x => x.title === e.title); if (g) g.more.push(e); else grp.push({...e, more: []}); });
+  const ev2 = grp.slice(0, 8);
+  $('#eEvt').innerHTML = ev2.length ? `<div class="grp">Veranstaltungen in der Nähe</div><ul class="list">${ev2.map(e => `<li class="ev"><span class="t">${e.start ? `${WD[e.start.getDay()]} ${e.start.getDate()}.` : '•'}</span><span>${e.link && /^https?:/.test(e.link) ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.title)}</a>` : esc(e.title)}${e.start && !e.allDay ? ` <span class="small mute">${hm(e.start)} Uhr</span>` : ''}${e.more?.length ? ` <span class="small mute">· auch ${e.more.map(m => `${WD[m.start.getDay()]} ${m.start.getDate()}.`).join(', ')}</span>` : ''}${e.loc || e.cat ? `<br><span class="small mute">${esc([e.cat, e.loc].filter(Boolean).join(' · '))}</span>` : ''} <span class="badge b-acc">${esc(e.src)}</span></span></li>`).join('')}</ul>` : '';
+  buildChecklist();
+}
+
+/* ---------- News ---------- */
+let nTab = null, nAll = false;
+// Einsatzliste der Feuerwehr (HTML-Tabelle): Nr. | Art | Datum | Uhrzeit | Stichwort | Ort | Bericht
+function parseOpsTable(html, base) {
+  const doc = new DOMParser().parseFromString(html, 'text/html'), out = [];
+  for (const tr of doc.querySelectorAll('tr')) {
+    const c = [...tr.querySelectorAll('td, th')].map(td => td.textContent.replace(/\s+/g, ' ').trim());
+    const di = c.findIndex(x => /^\d{1,2}\.\d{1,2}\.\d{4}$/.test(x)); if (di < 0) continue;
+    const ti = c.findIndex((x, i) => i > di && /^\d{1,2}:\d{2}/.test(x));
+    const [d, mo, y] = c[di].split('.').map(Number), tm = ti >= 0 ? c[ti].match(/(\d{1,2}):(\d{2})/) : null;
+    const after = c.slice((ti >= 0 ? ti : di) + 1).filter(x => x && !/^Bericht$/i.test(x));
+    const type = c.slice(0, di).find(x => x && !/^\d+\s*\/\s*\d{4}$/.test(x)) || '';
+    const a = [...tr.querySelectorAll('a[href]')].find(x => !/^#/.test(x.getAttribute('href')));
+    let link = base; try { if (a) link = new URL(a.getAttribute('href'), base).href; } catch {}
+    const title = [after[0], after[1]].filter(Boolean).join(' – ');
+    if (title) out.push({title, link, src: 'Feuerwehr' + (type ? ' · ' + type : ''), date: new Date(y, mo - 1, d, tm ? +tm[1] : 0, tm ? +tm[2] : 0), keep: true});
+    if (out.length >= 10) break;
+  }
+  return out;
+}
+async function loadNews() {
+  $('#nErr').textContent = '';
+  const feeds = S.feeds.split('\n').map(l => { const i = l.indexOf('|'); return i > 0 ? [l.slice(0, i).trim(), l.slice(i + 1).trim()] : null; }).filter(Boolean);
+  const tabs = [...new Set(feeds.map(f => f[0]))];
+  if (!tabs.includes(nTab)) nTab = tabs[0];
+  const news = {}, errs = [];
+  await Promise.all(feeds.map(async ([tab, url]) => {
+    const host = new URL(url).hostname.replace('www.', '');
+    const clean = (title, src) => { if (url.includes('news.google.') && title.includes(' - ')) { const k = title.lastIndexOf(' - '); src = src || title.slice(k + 3); title = title.slice(0, k); } return [title, src || host]; };
+    let items;
+    try {
+      const raw = await getText(url, true);
+      if (/<html|<!doctype html/i.test(raw.slice(0, 2000))) { items = parseOpsTable(raw, url); if (!items.length) throw new Error('keine Einträge gefunden'); }
+      else {
+      const x = new DOMParser().parseFromString(raw, 'text/xml');
+      items = [...x.querySelectorAll('item, entry')].map(it => {
+        const g = s => it.querySelector(s)?.textContent?.trim() || '';
+        const [title, src] = clean(g('title'), g('source') || it.getElementsByTagName('News:Source')[0]?.textContent);
+        let link = it.querySelector('link')?.getAttribute('href') || g('link');
+        try { const real = new URL(link).searchParams.get('url'); if (real) link = real; } catch {}
+        return {title, link, src, date: new Date(g('pubDate') || g('updated') || g('published') || 0)};
+      });
+      }
+      if (!items.length) throw new Error('Feed leer');
+    } catch (e) {
+      // letzte Rettung: RSS-Dienst mit CORS-Freigabe, ganz ohne Proxy
+      try {
+        const j = JSON.parse(await fetchT('https://api.rss2json.com/v1/api.json?rss_url=' + encodeURIComponent(url)));
+        if (j.status !== 'ok') throw new Error(j.message || 'rss2json');
+        items = j.items.map(i => { const [title, src] = clean(i.title || '', i.author); return {title, link: i.link, src, date: new Date((i.pubDate || '').replace(' ', 'T') + 'Z')}; });
+      } catch (e2) { errs.push(`${tab}: ${e.message}`); return; }
+    }
+    const maxAge = (+S.newsAge || 7) * 864e5, seenT = new Set();
+    items = items.filter(i => { const k = i.title.toLowerCase().replace(/\W+/g, ''); if (seenT.has(k)) return false; seenT.add(k);
+      return i.keep || !(i.date > 0) || Date.now() - i.date <= maxAge; });
+    (news[tab] ||= []).push(...items);
+  }));
+  // zuletzt geladene Meldungen merken und bei Ausfall anzeigen
+  let cache = {}; try { cache = JSON.parse(localStorage.getItem('briefing-news') || '{}'); } catch {}
+  const stale = [];
+  for (const t of tabs) {
+    if (news[t]?.length) cache[t] = {at: Date.now(), items: news[t]};
+    else if (cache[t]) { news[t] = cache[t].items.map(i => ({...i, date: new Date(i.date)})).filter(i => !(i.date > 0) || Date.now() - i.date <= (+S.newsAge || 7) * 864e5); stale.push(`${t} (Stand ${hm(new Date(cache[t].at))})`); }
+  }
+  try { localStorage.setItem('briefing-news', JSON.stringify(cache)); } catch {}
+  D.news = news;
+  if (stale.length) $('#nErr').textContent = 'Gerade nicht erreichbar, zeige gespeicherte Meldungen: ' + stale.join(', ');
+  else if (errs.length) $('#nErr').textContent = 'Nicht geladen – ' + errs.join(' · ');
+  const SHORT = {'Schlagzeilen': 'Top', 'Nürnberg & Umland': 'Nürnberg', 'Tipps & Events': 'Events'};
+  $('#nTabs').innerHTML = tabs.map(t => `<button data-t="${esc(t)}" aria-pressed="${t === nTab}" title="${esc(t)}">${esc(SHORT[t] || t)}</button>`).join('');
+  renderNews();
+}
+function ago(d) { const m = Math.round((Date.now() - d) / 60000); if (!(m >= 0)) return ''; return m < 60 ? `vor ${m} Min.` : m < 1440 ? `vor ${Math.round(m/60)} Std.` : d.toLocaleDateString('de-DE', d.getFullYear() === new Date().getFullYear() ? {day:'numeric', month:'short'} : {day:'numeric', month:'short', year:'numeric'}); }
+function renderNews() {
+  const seen = new Set(), small = matchMedia('(max-width:700px)').matches;
+  const all = (D.news?.[nTab] || []).filter(i => i.title && !seen.has(i.title) && seen.add(i.title)).sort((a, b) => b.date - a.date).slice(0, 12);
+  const items = all; scheduleBoard();
+  peek('news', all[0] ? all[0].title : 'Keine Meldungen');
+  $('#nList').innerHTML = items.length ? items.map(i => `<li><a href="${esc(/^https?:/.test(i.link) ? i.link : '#')}" target="_blank" rel="noopener">${esc(i.title)}</a><div class="meta"><span class="src">${esc(i.src)}</span><span>${esc(ago(i.date))}</span></div></li>`).join('') : `<li class="mute">Keine Meldungen aus den letzten ${+S.newsAge || 7} Tagen.</li>`;
+  $('#nMore').innerHTML = items.length < all.length ? `<button class="ghost" id="nMoreBtn">${all.length - items.length} weitere Meldungen</button>` : '';
+}
+
+/* ---------- S-Bahn (VGN-Fahrplanauskunft EFA – deckt auch Bahnhöfe außerhalb Nürnbergs ab) ---------- */
+const EFA = 'https://efa.vgn.de/vgnExt_oeffi';
+const stopCache = {};
+async function efaStop(q) {
+  q = q.trim();
+  if (/^de:\d+:\d+/.test(q)) return q;
+  if (stopCache[q]) return stopCache[q];
+  const j = await getJSONany(`${EFA}/XML_STOPFINDER_REQUEST?outputFormat=rapidJSON&type_sf=any&name_sf=${encodeURIComponent(q)}`);
+  const l = (j.locations || []).filter(x => x.type === 'stop');
+  const best = l.find(x => x.isBest) || l.sort((x, y) => (y.matchQuality || 0) - (x.matchQuality || 0))[0];
+  if (!best) throw new Error(`Haltestelle „${q}“ nicht gefunden`);
+  return stopCache[q] = best.id;
+}
+// Echtzeit der Deutschen Bahn über „DB-Fakedisplay“ (dbf.finalrewind.org, offen, ohne Key)
+const normLine = s => { const t = String(s || '').trim(), m = t.match(/S\s*(\d+)\s*$/i); return m ? 'S' + m[1] : t.toUpperCase().replace(/\s+/g, ''); };
+async function dbDepartures(eva) {
+  const j = await getJSONany(`https://dbf.finalrewind.org/${encodeURIComponent(eva)}.json?mode=json`);
+  const list = j.departures || [];
+  const now = new Date();
+  const out = list.map(d => {
+    const tm = String(d.scheduledDeparture || '').match(/^(\d{1,2}):(\d{2})/);
+    if (!tm) return null;
+    let plan = new Date(now.getFullYear(), now.getMonth(), now.getDate(), +tm[1], +tm[2]);
+    if (plan < new Date(now - 6 * 36e5)) plan = addDays(plan, 1);   // nach Mitternacht
+    const rt = !d.missingRealtime && d.delayDeparture != null;
+    const del = rt ? Math.round(+d.delayDeparture) : null;
+    return {plan, real: new Date(+plan + (del || 0) * 60e3), del, line: normLine(d.train), dest: d.destination || '',
+      gl: String(d.platform || d.scheduledPlatform || ''), cancelled: !!+d.isCancelled, rt};
+  }).filter(Boolean);
+  if (!out.length) throw new Error('keine Abfahrten erhalten');
+  return out;
+}
+async function efaDepartures(name) {
+  const id = await efaStop(name);
+  const j = await getJSONany(`${EFA}/XML_DM_REQUEST?outputFormat=rapidJSON&mode=direct&type_dm=any&name_dm=${encodeURIComponent(id)}&useRealtime=1&limit=60`);
+  return {stop: (j.locations?.[0]?.name || '').replace(', ', ' '), deps: (j.stopEvents || []).map(e => {
+    const plan = new Date(e.departureTimePlanned), est = e.departureTimeEstimated ? new Date(e.departureTimeEstimated) : null;
+    return {plan, real: est || plan, del: est ? Math.round((est - plan) / 60000) : null, line: normLine(e.transportation?.number),
+      dest: e.transportation?.destination?.name || '', gl: String(e.location?.properties?.platform || e.location?.properties?.platformName || '').replace(/^Bstg\.\s*/, ''),
+      cancelled: !!e.isCancelled, rt: !!est};
+  })};
+}
+async function loadTransit() {
+  $('#tErr').textContent = '';
+  const back = commuteDir() === 'home', rx = back ? S.dirB : S.dirA;
+  const lines = S.line.split(/[,;\s]+/).filter(Boolean).map(normLine);
+  $('#tSub').textContent = back ? 'Rückweg mit der S-Bahn – Züge Richtung Zuhause' : 'Hinweg mit der S-Bahn – Züge Richtung Arbeit';
+  if (!S.evaA && !S.stA) { D.transit = null; $('#tErr').textContent = 'Haltestellen in den Einstellungen eintragen (Bahn).'; return; }
+  let deps, stop, src, dbErr = '';
+  try {
+    const eva = back ? S.evaB : S.evaA;
+    if (!eva) throw new Error('keine DB-Bahnhofsnummer');
+    deps = await dbDepartures(eva); src = 'Echtzeit: Deutsche Bahn (über DB-Fakedisplay)';
+    stop = '';
+  } catch (e) {
+    dbErr = e.message;
+    try { const r = await efaDepartures(back ? S.stB : S.stA); deps = r.deps; stop = r.stop; src = `Nur Fahrplan (VGN) – DB-Echtzeit nicht erreichbar: ${dbErr}`; }
+    catch (e2) { fail('#tErr', 'Fahrplan', e2); return; }
+  }
+  $('#tTitle').textContent = `${lines.join(' / ')}${stop ? ' ab ' + stop : ''}`;
+  // Richtung: Klammerzusätze wie „Altdorf (b Nürnberg)“ ignorieren, Gegenrichtung ausschließen
+  const re = rx ? new RegExp(rx, 'i') : null, opp = back ? S.dirA : S.dirB, reOpp = opp ? new RegExp(opp, 'i') : null;
+  const core = s => s.replace(/\(.*?\)/g, ' ');
+  let list = deps.filter(d => lines.includes(d.line));
+  const f = re ? list.filter(d => re.test(core(d.dest)) && !(reOpp && reOpp.test(core(d.dest)))) : list;
+  if (f.length) list = f;
+  list = list.filter(d => d.real > Date.now() - 60e3).sort((a, b) => a.real - b.real).slice(0, 6);
+  $('#tList').innerHTML = list.length ? list.map(d => { const inMin = Math.max(0, Math.round((d.real - Date.now()) / 60000));
+    const st = d.cancelled ? '<span class="badge b-bad">fällt aus</span>' : d.del === null ? '<span class="badge b-acc">Fahrplan</span>' : d.del > 0 ? `<span class="badge ${d.del > 5 ? 'b-bad' : 'b-warn'}">+${d.del} Min.</span>` : '<span class="badge b-ok">pünktlich</span>';
+    const time = d.del > 0 && !d.cancelled ? `<span class="dt">${hm(d.real)}<s>${hm(d.plan)}</s></span>` : `<span class="dt">${hm(d.plan)}</span>`;
+    return `<li class="dep">${time}<span class="dd"><strong>${esc(d.line)} nach ${esc(d.dest)}</strong><span class="small mute">${d.cancelled ? 'Zug fällt aus' : inMin === 0 ? 'jetzt' : 'in ' + inMin + ' Min.'}${d.gl ? ' · Gleis ' + esc(d.gl) : ''}</span></span>${st}</li>`; }).join('')
+    : `<li class="mute">Keine passenden Abfahrten gefunden. Linien und Richtung lassen sich in den Einstellungen ändern.</li>`;
+  $('#tSrc').textContent = src;
+  D.transit = {list, src, stop, back}; scheduleBoard();
+  $('#tSrc').style.color = src.startsWith('Nur Fahrplan') ? 'var(--warn)' : '';
+  if (list[0]) { const d = list[0]; peek('transit', `${hm(d.real)} ${d.line} nach ${d.dest}${d.del > 0 ? ' · +' + d.del + ' Min.' : ''}`); } else peek('transit', 'Keine passenden Abfahrten');
+}
+
+/* ---------- Sprit ---------- */
+// Seit April 2026 dürfen Tankstellen Preise nur um 12 Uhr erhöhen: vormittags günstig, direkt nach 12 Uhr teuer, ab ca. 17:30 wieder unter Tagesschnitt
+function fuelTip(best) {
+  const el = $('#fTip'); if (!best) { el.textContent = ''; return null; }
+  const key = 'briefing-fuel-' + S.fuel, today = ymd(new Date());
+  let hist = {}; try { hist = JSON.parse(localStorage.getItem(key) || '{}'); } catch {}
+  hist[today] = Math.min(hist[today] ?? 99, best.price);
+  const days = Object.keys(hist).sort().slice(-21); hist = Object.fromEntries(days.map(k => [k, hist[k]]));
+  try { localStorage.setItem(key, JSON.stringify(hist)); } catch {}
+  const past = days.filter(k => k !== today).map(k => hist[k]);
+  const avg = past.length >= 3 ? past.reduce((a, b) => a + b, 0) / past.length : null;
+  const diff = avg != null ? Math.round((best.price - avg) * 100) : null;
+  const mins = new Date().getHours() * 60 + new Date().getMinutes();
+  const time = mins < 12 * 60 ? 'Gute Tankzeit: Vor 12 Uhr ist Sprit meist am günstigsten.' : mins < 17 * 60 + 30 ? 'Gerade eher teuer: Um 12 Uhr steigen die Preise, ab etwa 17:30 Uhr wird es wieder günstiger.' : 'Okay: Abends liegt der Preis meist unter dem Tagesschnitt – am günstigsten ist es morgen Vormittag.';
+  const trend = diff == null ? ' Dein Preisverlauf wird gerade aufgebaut.' : diff <= -3 ? ` ${-diff} Cent unter deinem Schnitt der letzten Tage – tanken lohnt sich.` : diff >= 3 ? ` ${diff} Cent über deinem Schnitt – wenn möglich warten.` : ' Preis liegt im üblichen Rahmen.';
+  el.textContent = time + trend;
+  return {good: (diff != null && diff <= -3) && (mins < 12 * 60 || mins >= 17 * 60 + 30), diff};
+}
+async function loadFuel() {
+  $('#fErr').textContent = '';
+  $('#fType').textContent = {e5: 'Super E5', e10: 'Super E10', diesel: 'Diesel'}[S.fuel];
+  if (!S.tk) { peek('fuel', 'Tankerkönig-Key fehlt'); $('#fList').innerHTML = '<p class="mute">Für aktuelle Preise einen kostenlosen Tankerkönig-Key in den Einstellungen eintragen.</p>'; return; }
+  try {
+    await geocode(S.work);
+    const places = commuteDir() === 'home' ? [['Nahe Arbeit', S.work], ['Nahe Zuhause', S.home]] : [['Nahe Zuhause', S.home], ['Nahe Arbeit', S.work]];
+    const res = await Promise.all(places.map(([n, p]) => getJSON(`https://creativecommons.tankerkoenig.de/json/list.php?lat=${p.lat}&lng=${p.lon}&rad=5&sort=price&type=${S.fuel}&apikey=${encodeURIComponent(S.tk)}`).then(j => [n, j])));
+    const best = res.flatMap(([, j]) => (j.stations || []).filter(s => s.isOpen && s.price)).sort((a, b) => a.price - b.price)[0];
+    peek('fuel', best ? `${best.price.toFixed(2).replace('.', ',')} € · ${best.brand || best.name}, ${best.place}` : 'Keine offene Tankstelle');
+    D.fuelBest = best; D.fuelTip = fuelTip(best); buildChecklist();
+    $('#fList').innerHTML = res.map(([n, j]) => `<div class="grp">${n}</div><ul class="list">${(j.stations || []).filter(s => s.isOpen && s.price).slice(0, 3).map(s =>
+      `<li class="row"><span>${esc(s.brand || s.name)}<br><span class="small mute">${esc(s.street)} ${esc(s.houseNumber || '')}, ${esc(s.place)} · ${esc(String(s.dist).replace('.', ','))} km</span></span><strong class="nowrap">${s.price.toFixed(2).replace('.', ',')} €</strong></li>`).join('') || '<li class="mute">Keine geöffnete Tankstelle gefunden.</li>'}</ul>`).join('');
+  } catch (e) { fail('#fErr', 'Spritpreise', e); }
+}
+
+/* ---------- „Heute denken an“: Checkliste aus allen Daten ---------- */
+function buildChecklist() {
+  const now = new Date(), m = mode(), late = m === 'abend' || m === 'nacht', items = [];
+  const ref = late ? addDays(now, 1) : now, refD = dayStart(ref), workRef = isWorkday(ref);
+  if (D.weather) {
+    const H = hourly(), win = H.filter(x => ymd(x.t) === ymd(refD) && x.t.getHours() >= (late ? 6 : now.getHours()) && x.t.getHours() <= 20);
+    const morning = H.filter(x => ymd(x.t) === ymd(refD) && x.t.getHours() >= 6 && x.t.getHours() <= 8);
+    if (workRef && (late || m === 'morgen') && morning.some(x => x.temp <= 0.5)) items.push(['frost', 'Scheiben kratzen – Zeit einplanen']);
+    if (win.some(x => x.pp >= 50 || x.mm >= 0.3)) items.push(['rain', win.some(x => x.temp <= 1) ? 'Warme, wasserdichte Jacke' : 'Regenschirm oder Regenjacke']);
+    const iceH = H.filter(x => x.t >= now && x.t < new Date(+now + 18 * 36e5)).some((x, i, a) => x.temp <= 1 && (x.pp >= 50 || x.mm >= 0.2 || (a[i - 1] && a[i - 1].mm >= 0.2)));
+    if (iceH && workRef) items.push(['ice', '10 Min. früher los – Glättegefahr']);
+  }
+  if (D.run) { const r = D.run;
+    if (ymd(r.dt) === ymd(refD)) items.push(['run', r.dt.getHours() >= 15 && workRef && !late && m !== 'nachmittag' ? `Laufsachen einpacken (${hm(r.dt)} Uhr)` : `Laufen um ${hm(r.dt)} Uhr`]); }
+  (D.events || []).forEach(e => {
+    if (e.kind === 'muell') { const d = ymd(e.start);
+      if (late && d === ymd(addDays(now, 1))) items.push(['w' + d + e.title, `${e.title} heute Abend rausstellen`]);
+      else if (!late && d === ymd(now) && m === 'morgen') items.push(['w' + d + e.title, `Heute Abfuhr: ${e.title}`]); }
+    if (e.kind === 'geb' && ymd(e.start) === ymd(refD)) items.push(['g' + e.title, `Gratulieren: ${e.title.replace('Geburtstag ', '')}`]);
+  });
+  const br = bridgeDays()[0];
+  if (br && br - now < 10 * 864e5) items.push(['br' + ymd(br), `Brückentag ${WD[br.getDay()]} ${br.getDate()}.${br.getMonth() + 1}. – Urlaub nehmen?`]);
+  if (D.fuelTip?.good) items.push(['fuel', 'Tanken lohnt sich gerade']);
+  D.todo = items; scheduleBoard();
+  const key = 'briefing-done-' + ymd(refD); let done = []; try { done = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
+  $('#todo').innerHTML = items.length ? `<div class="tl">${late ? 'Für morgen denken an' : 'Heute denken an'}</div>` + items.map(([k, t]) => {
+    const on = done.includes(k); return `<button type="button" data-k="${esc(k)}" aria-pressed="${on}"><svg class="i"><use href="#${on ? 'i-check' : 'i-circle'}"/></svg>${esc(t)}</button>`; }).join('') : '';
+}
+$('#todo').addEventListener('click', e => {
+  const b = e.target.closest('button[data-k]'); if (!b) return;
+  const late = ['abend', 'nacht'].includes(mode()), key = 'briefing-done-' + ymd(dayStart(late ? addDays(new Date(), 1) : new Date()));
+  let done = []; try { done = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
+  const k = b.dataset.k, on = !done.includes(k); done = on ? [...done, k] : done.filter(x => x !== k);
+  try { localStorage.setItem(key, JSON.stringify(done)); } catch {}
+  b.setAttribute('aria-pressed', on); b.querySelector('use').setAttribute('href', on ? '#i-check' : '#i-circle');
+});
+
+/* ---------- Vorlesen ---------- */
+function briefingText() {
+  const now = new Date(), m = mode(), late = m === 'abend' || m === 'nacht', p = [];
+  p.push($('#greet').textContent + '.');
+  p.push('Heute ist ' + now.toLocaleDateString('de-DE', {weekday: 'long', day: 'numeric', month: 'long'}) + '.');
+  const fr = freeReason(now); if (fr && fr !== 'Wochenende') p.push(`Heute ist frei: ${fr}.`);
+  if (D.route) { const b = D.route.best;
+    p.push(`${D.route.label}: ${Math.round(b.sec / 60)} Minuten${D.route.live ? (b.delay > 60 ? `, davon ${Math.round(b.delay / 60)} Minuten Stau` : ', freie Fahrt') : ''}.`);
+    const tip = $('#cTip').textContent; if (tip) p.push(tip); }
+  if (D.weather) { const c = D.weather.current; if (!late) p.push(`Draußen sind es ${Math.round(c.temperature_2m)} Grad, gefühlt ${Math.round(c.apparent_temperature)}.`); if (D.wNote) p.push(D.wNote); }
+  (D.alerts || []).filter(a => new Date(a.expires) > now).forEach(a => p.push('Wetterwarnung: ' + titleCase(a.event_de || a.headline_de || '') + '.'));
+  const tr = $('#tList li.dep'); if (tr && /\+\d+/.test(tr.textContent)) p.push('Bei der S-Bahn gibt es Verspätungen.');
+  if (D.run) p.push(`Laufen ${runLabel(D.run.dt).replace(' · ', ' um ')}: ${Math.round(D.run.x.temp)} Grad, läuft sich wie ${D.run.runFeel}. Anziehen: ${D.run.kit.slice(0, 4).join(', ')}.`);
+  const te = $('#teV').textContent, ts = $('#teS').textContent; if (ts && ts !== 'Keine Termine') p.push(`${late ? 'Morgen' : 'Nächster Termin'}: ${ts}${te && te !== 'frei' ? ', ' + te.replace('Heute ', '') : ''}.`);
+  if (D.todo?.length) p.push('Denk an: ' + D.todo.map(x => x[1]).join('; ') + '.');
+  return p.join(' ').replace(/·/g, ',').replace(/–/g, ',').replace(/(\d+)°/g, '$1 Grad');
+}
+$('#btnSpeak').addEventListener('click', () => {
+  const ss = window.speechSynthesis, b = $('#btnSpeak');
+  if (!ss) { $('#alertline').textContent = 'Vorlesen wird von diesem Browser nicht unterstützt.'; return; }
+  if (ss.speaking) { ss.cancel(); return; }
+  const u = new SpeechSynthesisUtterance(briefingText()); u.lang = 'de-DE'; u.rate = 1.02;
+  const v = ss.getVoices().find(v => v.lang?.startsWith('de')); if (v) u.voice = v;
+  const icon = n => b.querySelector('use').setAttribute('href', '#i-' + n);
+  u.onend = u.onerror = () => icon('speak'); icon('stop'); ss.speak(u);
+});
+
+/* ---------- Ablauf: lädt nur, solange die Seite sichtbar ist ---------- */
+let fastAt = 0, slowAt = 0;
+/* ---------- Abgleich über den eigenen Cloudflare Worker (KV-Speicher) ---------- */
+const workerBase = () => { try { if (!S.proxy || /allorigins|corsproxy|codetabs/.test(S.proxy)) return null; return new URL(S.proxy).origin; } catch { return null; } };
+const syncInfo = (t, ok) => { const el = $('#syncInfo'); if (el) { el.textContent = t; el.style.color = ok === false ? 'var(--bad)' : ''; } try { localStorage.setItem('briefing-syncinfo', t); } catch {} };
+async function syncReq(method, body) {
+  const base = workerBase(); if (!base || !S.syncKey) throw new Error('kein eigener Proxy oder kein Schlüssel');
+  const r = await fetch(base + '/sync', {method, headers: {'X-Sync-Key': S.syncKey, 'Content-Type': 'application/json'}, body});
+  const t = await r.text(); if (!r.ok) throw new Error(`HTTP ${r.status}${t ? ' – ' + t : ''}`); return t;
+}
+async function syncPull(quiet) {
+  if (!workerBase() || !S.syncKey) return false;
+  try {
+    const j = JSON.parse(await syncReq('GET') || '{}');
+    if (j.updatedAt && j.updatedAt > (S.updatedAt || 0)) {
+      const keep = {syncKey: S.syncKey, proxy: S.proxy};
+      S = Object.assign({}, DEF, j.settings || {}, keep, {updatedAt: j.updatedAt}); if (migrate()) { save(); setTimeout(touch, 0); } else save();
+      try { if (j.waste) localStorage.setItem('briefing-waste', j.waste); else if (j.waste === '') localStorage.removeItem('briefing-waste'); } catch {}
+      syncInfo('Abgeglichen ' + hm(new Date()) + ' Uhr (vom anderen Gerät übernommen)'); return true;
+    }
+    if (!quiet) syncInfo('Abgeglichen ' + hm(new Date()) + ' Uhr – alles aktuell');
+    if (!j.updatedAt || (S.updatedAt || 0) > j.updatedAt) await syncPush();
+  } catch (e) { syncInfo('Abgleich fehlgeschlagen: ' + e.message, false); }
+  return false;
+}
+async function syncPush() {
+  if (!workerBase() || !S.syncKey) return;
+  try {
+    S.updatedAt = S.updatedAt || Date.now(); save();
+    const {syncKey, ...settings} = S;
+    await syncReq('PUT', JSON.stringify({updatedAt: S.updatedAt, settings, waste: wasteLoad()}));
+    syncInfo('Abgeglichen ' + hm(new Date()) + ' Uhr (hochgeladen)');
+  } catch (e) { syncInfo('Abgleich fehlgeschlagen: ' + e.message, false); }
+}
+const touch = () => { S.updatedAt = Date.now(); save(); syncPush(); };
+
+let holLoaded = false;
+async function boot() {
+  await syncPull(true);
+  await loadHolidays(); holLoaded = true; curMode = null; tick(true);
+  // erster Start ohne gespeicherte Einstellungen: gleich zu den Orten
+  if (!S.home.addr && !S.work.addr) { curSp = 'orte'; setTimeout(() => $('#btnSettings').click(), 400); }
+  if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+let lastPull = Date.now();
+document.addEventListener('visibilitychange', async () => { if (!document.hidden && Date.now() - lastPull > 20 * 60e3) { lastPull = Date.now(); if (await syncPull(true)) { curMode = null; tick(true); } } });
+function tick(force) {
+  renderHead();
+  if (document.hidden) return;
+  const now = Date.now(), changed = tick.mode !== mode();
+  tick.mode = mode();
+  if (force || changed || now - fastAt > 5*60e3) { fastAt = now; loadCommute(); loadTransit(); }
+  if (force || changed || now - slowAt > 15*60e3) { slowAt = now; loadWeather(); loadNews(); loadEvents(); loadFuel(); }
+  $('#stamp').textContent = 'Live · Stand ' + hm(new Date(Math.max(fastAt, slowAt))) + ' Uhr';
+}
+setInterval(() => tick(false), 30e3);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(false); });
+addEventListener('resize', () => { placeCards(); cMap?.invalidateSize(); rMap?.invalidateSize(); });
+
+// Karten: kompakt (nur das Wichtigste) oder ausführlich – wird gemerkt
+let expanded = []; try { expanded = JSON.parse(localStorage.getItem('briefing-expanded') || '[]'); } catch {}
+function setCompact(c, on) {
+  c.classList.toggle('compact', on);
+  const b = c.querySelector('.morebtn'); if (b) b.innerHTML = `${on ? 'Mehr anzeigen' : 'Weniger anzeigen'}<svg class="i"><use href="#i-down"/></svg>`;
+  const id = c.id.slice(4); expanded = on ? expanded.filter(x => x !== id) : [...new Set([...expanded, id])];
+  try { localStorage.setItem('briefing-expanded', JSON.stringify(expanded)); } catch {}
+  if (!on) refreshMaps(c);
+}
+// „Mehr anzeigen“ nur zeigen, wenn die ausführliche Ansicht wirklich mehr enthält
+function syncMoreBtns() {
+  document.querySelectorAll('.card').forEach(c => {
+    const b = c.querySelector('.morebtn'), body = c.querySelector('.cbody'); if (!b || !body || c.classList.contains('closed')) return;
+    const was = c.classList.contains('compact');
+    b.hidden = true; c.classList.add('compact'); const hc = body.scrollHeight;
+    c.classList.remove('compact'); const hx = body.scrollHeight;
+    c.classList.toggle('compact', was); b.hidden = hx - hc < 8;
+  });
+}
+let moreT; new MutationObserver(() => { clearTimeout(moreT); moreT = setTimeout(syncMoreBtns, 300); }).observe($('#main'), {childList: true, subtree: true, characterData: true});
+document.querySelectorAll('.card').forEach(c => {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'morebtn';
+  c.querySelector('.cbody').appendChild(b);
+  b.addEventListener('click', () => setCompact(c, !c.classList.contains('compact')));
+  setCompact(c, !expanded.includes(c.id.slice(4)));
+  c.querySelector('.tog').addEventListener('click', () => {
+    if (isPhone()) { c.classList.toggle('closed'); if (!c.classList.contains('closed')) { refreshMaps(c); setTimeout(syncMoreBtns, 50); } }
+    else setCompact(c, !c.classList.contains('compact'));
+  });
+});
+document.querySelectorAll('.tile').forEach(t => t.addEventListener('click', () => openCard(t.dataset.go)));
+$('#rFold').addEventListener('toggle', () => { if ($('#rFold').open && rMap) setTimeout(() => { rMap.invalidateSize(); rMap.setView(S.home.lat != null ? [S.home.lat, S.home.lon] : [51.1, 10.4], S.home.lat != null ? 7 : 5); }, 30); });
+$('#cFlip').addEventListener('click', () => { flip = !flip; loadCommute(); loadTransit(); loadFuel(); });
+$('#nTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; nTab = b.dataset.t; nAll = false; $('#nTabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderNews(); });
+$('#nMore').addEventListener('click', e => { if (e.target.id === 'nMoreBtn') { nAll = true; renderNews(); } });
+$('#btnRefresh').addEventListener('click', () => { incAt = 0; tick(true); });
+
+const F = {sHome: 'home', sWork: 'work', sArrive: 'arrive', sSwitch: 'switchAt', sTT: 'tt', sGK: 'gk', sTK: 'tk', sFuel: 'fuel', sLine: 'line', sStA: 'stA', sDirA: 'dirA', sStB: 'stB', sDirB: 'dirB', sEvaA: 'evaA', sEvaB: 'evaB', sProxy: 'proxy', sRunM: 'runM', sRunE: 'runE', sRunS: 'runS', sFeeds: 'feeds', sNewsAge: 'newsAge', sIcs: 'ics', sBday: 'bday', sUrlaub: 'urlaub', sEvt: 'evt', sSyncKey: 'syncKey'};
+function fillForm() {
+  for (const [id, k] of Object.entries(F)) $('#' + id).value = typeof S[k] === 'object' ? S[k].addr : S[k];
+  $('#sDays').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', S.days.includes(+b.dataset.d)));
+  keyStatus();
+}
+let curSp = 'orte';
+function showSp(id) {
+  curSp = id;
+  document.querySelectorAll('.snav button').forEach(b => { b.setAttribute('aria-selected', b.dataset.sp === id); if (b.dataset.sp === id && $('#dlg').open) b.scrollIntoView({inline: 'center', block: 'nearest'}); });
+  document.querySelectorAll('.sp').forEach(s => s.classList.toggle('on', s.id === 'sp-' + id));
+  $('.spanel').scrollTop = 0;
+}
+function keyStatus() {
+  const st = (id, ok, okT, noT) => { const el = $(id); el.textContent = ok ? okT : noT; el.className = 'stat ' + (ok ? 'b-ok' : 'b-warn'); };
+  st('#stTT', $('#sTT').value.trim(), 'eingetragen', 'fehlt');
+  st('#stG', $('#sGK').value.trim(), `aktiv · ${gBudget()} Abrufe diesen Monat`, 'aus');
+  st('#stTK', $('#sTK').value.trim(), 'eingetragen', 'fehlt');
+  const px = $('#sProxy').value.trim();
+  st('#stPX', px && !/allorigins|corsproxy|codetabs/.test(px), 'eigener Proxy', 'öffentlich');
+  $('#navWarn').hidden = !!($('#sTT').value.trim() && $('#sTK').value.trim());
+  st('#stSync', $('#sSyncKey').value.trim() && px && !/allorigins|corsproxy|codetabs/.test(px), 'aktiv', 'aus');
+  try { const si = localStorage.getItem('briefing-syncinfo'); if (si) $('#syncInfo').textContent = si; } catch {}
+}
+document.querySelector('.snav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showSp(b.dataset.sp); });
+$('#sDays').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
+document.querySelectorAll('[data-show]').forEach(b => b.addEventListener('click', () => { const i = $('#' + b.dataset.show); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Verbergen' : 'Zeigen'; }));
+['#sTT', '#sTK', '#sProxy', '#sSyncKey'].forEach(id => $(id).addEventListener('input', keyStatus));
+$('#bFeedsReset').addEventListener('click', () => { $('#sFeeds').value = DEF.feeds; });
+$('#bClose').addEventListener('click', () => $('#dlg').close());
+$('#btnSettings').addEventListener('click', () => { fillForm(); wasteInfo(); showSp(curSp); $('#dlg').showModal(); });
+$('#sWasteFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const txt = await f.text();
+  if (!txt.includes('BEGIN:VEVENT')) { $('#sWasteInfo').textContent = 'Das ist keine gültige ICS-Kalenderdatei.'; return; }
+  try { localStorage.setItem('briefing-waste', txt); wasteInfo(); loadEvents(); touch(); }
+  catch { $('#sWasteInfo').textContent = 'Datei konnte im Browser nicht gespeichert werden.'; }
+});
+$('#sWasteDel').addEventListener('click', () => { try { localStorage.removeItem('briefing-waste'); } catch {} $('#sWasteFile').value = ''; wasteInfo(); loadEvents(); touch(); });
+$('#bSync').addEventListener('click', async () => { S.syncKey = $('#sSyncKey').value.trim(); S.proxy = $('#sProxy').value.trim(); save(); syncInfo('Gleiche ab …');
+  if (await syncPull(false)) { $('#dlg').close(); curMode = null; tick(true); } });
+$('#bCancel').addEventListener('click', () => $('#dlg').close());
+$('#sForm').addEventListener('submit', e => {
+  e.preventDefault();
+  for (const [id, k] of Object.entries(F)) {
+    const v = $('#' + id).value.trim();
+    if (k === 'home' || k === 'work') { if (v !== S[k].addr) S[k] = {addr: v, lat: null, lon: null}; } else S[k] = v;
+  }
+  S.days = [...$('#sDays').querySelectorAll('button[aria-pressed=true]')].map(b => +b.dataset.d);
+  S.updatedAt = Date.now();
+  save(); $('#dlg').close();
+  if (cMap) { cMap.remove(); cMap = null; cLayers = null; }
+  if (rMap) { rMap.remove(); rMap = null; }
+  Object.keys(stopCache).forEach(k => delete stopCache[k]);
+  incAt = 0; curMode = null; tick(true);
+  syncPush();
+});
+$('#bExport').addEventListener('click', async () => { const t = JSON.stringify(S); $('#sJson').value = t; try { await navigator.clipboard.writeText(t); $('#bExport').textContent = 'Kopiert'; } catch { $('#sJson').select(); } });
+$('#bImport').addEventListener('click', () => { try { S = Object.assign({}, DEF, JSON.parse($('#sJson').value)); save(); fillForm(); $('#bImport').textContent = 'Importiert'; } catch { $('#bImport').textContent = 'Ungültig'; } });
+
+/* ---------- Hell / Dunkel ---------- */
+const THEMES = {auto: ['i-auto', 'Automatisch (nach Tageszeit)'], light: ['i-sun', 'Hell'], dark: ['i-moon', 'Dunkel']};
+function applyTheme() {
+  const m = mode(), t = S.theme || 'auto';
+  const dark = t === 'dark' || (t === 'auto' && (['abend', 'nacht'].includes(m) || matchMedia('(prefers-color-scheme: dark)').matches));
+  document.body.dataset.dark = dark ? '1' : '0';
+  document.documentElement.style.background = dark ? '#0c1017' : '#f2efeb';
+  const b = $('#btnTheme'); if (b) { b.querySelector('use').setAttribute('href', '#' + THEMES[t][0]); b.title = b.ariaLabel = 'Darstellung: ' + THEMES[t][1]; }
+}
+$('#btnTheme').addEventListener('click', () => { const order = ['auto', 'light', 'dark']; S.theme = order[(order.indexOf(S.theme || 'auto') + 1) % 3]; save(); applyTheme(); touch(); scheduleBoard(); });
+
+/* ---------- Übersicht: „Dein Tag“ und Widgets ---------- */
+let boardT; function scheduleBoard() { clearTimeout(boardT); boardT = setTimeout(() => { try { renderDay(); renderWidgets(); } catch (e) { console.error(e); } }, 120); }
+let dayAll = false;
+$('#dayAll').addEventListener('click', () => { dayAll = !dayAll; renderDay(); });
+const minsOf = t => typeof t === 'string' ? -1 : t.getHours() * 60 + t.getMinutes();
+function renderDay() {
+  const now = new Date(), m = mode(), late = m === 'abend' || m === 'nacht', ref = dayStart(late ? addDays(now, 1) : now), items = [];
+  const add = (t, b, s, c, big) => items.push({t, b, s: s || '', c, big});
+  const todoKeys = (D.todo || []).map(x => x[0]);
+  if (todoKeys.includes('frost')) add('jetzt', 'Scheiben kratzen', '5 Minuten einplanen', 'var(--warn)', true);
+  if (todoKeys.includes('ice') && !late) add('jetzt', 'Früher losfahren', 'Glättegefahr auf den Straßen', 'var(--warn)', false);
+  if (D.route?.leave && ymd(D.route.leave) === ymd(ref) && D.route.leave > new Date(now - 10 * 60e3)) {
+    const b = D.route.best, inc = (D.inc || [])[0];
+    const sub = inc ? `${ICAT[inc.properties.iconCategory] || 'Meldung'}${inc.properties.roadNumbers?.length ? ' ' + inc.properties.roadNumbers.join(', ') : ''}${inc.properties.from ? ' · ' + inc.properties.from : ''}` : D.route.live ? (b.delay > 60 ? `+${Math.round(b.delay / 60)} Min. Stau` : 'freie Fahrt') : 'ohne Live-Verkehr';
+    add(D.route.leave, `Losfahren · ${Math.round(b.sec / 60)} Min.`, sub, 'var(--c-route)', true);
+  }
+  if (D.weather) {
+    const H = hourly().filter(x => ymd(x.t) === ymd(ref) && x.t >= new Date(now - 36e5) && x.t.getHours() >= (late ? 6 : 0) && x.t.getHours() <= 21);
+    const i = H.findIndex(wetH);
+    if (i >= 0) { const end = H.slice(i).find(x => !wetH(x)), k = precipKind(H[i].code, H[i].temp);
+      add(H[i].t <= now ? 'jetzt' : H[i].t, end ? `${k} bis ca. ${end.t.getHours()} Uhr` : `${k} bis in den Abend`, k === 'Regen' ? 'Schirm oder Regenjacke' : 'warm und wasserdicht anziehen', 'var(--c-wx)'); }
+  }
+  if (D.fuelTip?.good && !late && now.getHours() < 12) add(new Date(+dayStart(now) + 11.5 * 36e5), 'Tanken vor 12 Uhr', D.fuelBest ? `${D.fuelBest.price.toFixed(2).replace('.', ',')} € · ${D.fuelBest.brand || D.fuelBest.name}` : '', 'var(--c-fuel)');
+  (D.events || []).filter(e => ymd(e.start) === ymd(ref) && ['kal', 'geb'].includes(e.kind)).forEach(e =>
+    add(e.kind === 'geb' ? 'heute' : e.allDay ? 'ganztags' : e.start, e.kind === 'geb' ? e.title.replace('Geburtstag ', 'Geburtstag: ') : e.title, e.loc || e.cal || '', 'var(--c-cal)', e.kind === 'kal' && !e.allDay));
+  (D.evt || []).filter(e => e.start && ymd(e.start) === ymd(ref) && (e.allDay || late || e.start > now - 36e5)).slice(0, 2).forEach(e => add(e.allDay ? 'ganztags' : e.start, e.title, ['Veranstaltung', e.loc].filter(Boolean).join(' · '), 'var(--c-cal)', false));
+  if (D.run && ymd(D.run.dt) === ymd(ref)) add(D.run.dt, `Laufen · wie ${D.run.runFeel}°`, D.run.kit.slice(0, 3).join(', '), 'var(--c-run)', true);
+  (D.events || []).filter(e => e.kind === 'muell').forEach(e => {
+    if (ymd(e.start) === ymd(addDays(now, 1))) add(late ? 'jetzt' : new Date(+dayStart(now) + 20 * 36e5), `${e.title} rausstellen`, 'Abholung morgen früh', 'var(--acc)');
+    else if (!late && ymd(e.start) === ymd(now) && now.getHours() < 9) add('jetzt', `Heute Abfuhr: ${e.title}`, '', 'var(--acc)');
+  });
+  const rank = t => t === 'jetzt' ? -3 : t === 'heute' ? -2 : t === 'ganztags' ? -1 : minsOf(t);
+  items.sort((a, b) => rank(a.t) - rank(b.t));
+  const shown = dayAll ? items : items.slice(0, 5);
+  $('#dayTitle').textContent = late ? 'Morgen, ' + ref.toLocaleDateString('de-DE', {weekday: 'long'}) : 'Dein Tag';
+  $('#dayAll').hidden = items.length <= 5; $('#dayAll').textContent = dayAll ? 'weniger' : `alle ${items.length} ›`;
+  $('#dayList').innerHTML = shown.length ? shown.map((it, i) => `<div class="t${it.big ? ' hot' : ''}">${typeof it.t === 'string' ? it.t : hm(it.t)}</div><div class="ax"><span class="dt${it.big ? ' big' : ''}" style="--dc:${it.c}"></span>${i < shown.length - 1 ? '<span class="ln"></span>' : ''}</div><div class="ev2"><b>${esc(it.b)}</b>${it.s ? `<span>${esc(it.s)}</span>` : ''}</div>`).join('')
+    : `<div></div><div></div><div class="ev2"><b>Nichts Besonderes ${late ? 'morgen' : 'heute'}</b><span>Genieß den Tag.</span></div>`;
+  // Denk-an-Punkte ohne feste Uhrzeit
+  const skip = ['frost', 'ice', 'run', 'fuel'];
+  const rest = (D.todo || []).filter(([k]) => !skip.includes(k) && !k.startsWith('w') && !k.startsWith('g') && !(k === 'rain' && items.some(x => x.c === 'var(--c-wx)')));
+  const key = 'briefing-done-' + ymd(ref); let done = []; try { done = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
+  $('#dayTodo').innerHTML = rest.map(([k, t]) => { const on = done.includes(k); return `<button type="button" data-k="${esc(k)}" aria-pressed="${on}"><svg class="i"><use href="#${on ? 'i-check' : 'i-circle'}"/></svg>${esc(t)}</button>`; }).join('');
+  // Schlagzeile im Kopf
+  const leave = items.find(x => x.b.startsWith('Losfahren'));
+  const ice = todoKeys.includes('ice') || todoKeys.includes('frost');
+  let hl = '';
+  if (leave && !late) hl = `${ice ? 'Glatt am Morgen – ' : ''}um ${hm(leave.t)} los.`;
+  else if (late && leave) hl = `Morgen um ${hm(leave.t)} los${ice ? ', es wird glatt' : ''}.`;
+  else if (D.wNote) hl = /[.!?]$/.test(D.wNote.trim()) ? D.wNote.trim() : D.wNote.trim() + '.';
+  $('#headline').textContent = hl;
+}
+$('#dayTodo').addEventListener('click', e => {
+  const b = e.target.closest('button[data-k]'); if (!b) return;
+  const late = ['abend', 'nacht'].includes(mode()), key = 'briefing-done-' + ymd(dayStart(late ? addDays(new Date(), 1) : new Date()));
+  let done = []; try { done = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
+  const k = b.dataset.k, on = !done.includes(k); done = on ? [...done, k] : done.filter(x => x !== k);
+  try { localStorage.setItem(key, JSON.stringify(done)); } catch {}
+  b.setAttribute('aria-pressed', on); b.querySelector('use').setAttribute('href', on ? '#i-check' : '#i-circle');
+});
+
+function miniMap(pts) {
+  if (!pts?.length) return '';
+  const W = 128, H = 96, P = 12, lats = pts.map(p => p[0]), lons = pts.map(p => p[1]);
+  const la0 = Math.min(...lats), la1 = Math.max(...lats), lo0 = Math.min(...lons), lo1 = Math.max(...lons);
+  const sx = (W - 2 * P) / Math.max(1e-6, (lo1 - lo0) * 0.65), sy = (H - 2 * P) / Math.max(1e-6, la1 - la0), s = Math.min(sx, sy);
+  const ox = (W - (lo1 - lo0) * 0.65 * s) / 2, oy = (H - (la1 - la0) * s) / 2;
+  const xy = p => [ox + (p[1] - lo0) * 0.65 * s, oy + (la1 - p[0]) * s];
+  const step = Math.max(1, Math.floor(pts.length / 60)), d = pts.filter((_, i) => i % step === 0).concat([pts[pts.length - 1]]).map((p, i) => (i ? 'L' : 'M') + xy(p).map(v => v.toFixed(1)).join(' ')).join('');
+  const a = xy(pts[0]), b = xy(pts[pts.length - 1]);
+  return `<svg width="128" height="96" viewBox="0 0 128 96" role="img" aria-label="Mini-Karte der Route"><rect width="128" height="96" rx="14" fill="color-mix(in srgb, var(--wc) 12%, transparent)"/><path d="${d}" fill="none" stroke="var(--wc)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${a[0]}" cy="${a[1]}" r="5" fill="var(--ink)"/><circle cx="${b[0]}" cy="${b[1]}" r="6" fill="var(--acc)"/></svg>`;
+}
+function spark(vals) {
+  if (!vals.length) return '';
+  const W = 150, H = 44, lo = Math.min(...vals) - 1, hi = Math.max(...vals) + 1, n = vals.length - 1;
+  const pts = vals.map((v, i) => [i / n * W, H - 4 - (v - lo) / (hi - lo) * (H - 10)]);
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
+  return `<svg class="gfx" height="44" viewBox="0 0 150 44" preserveAspectRatio="none" aria-hidden="true"><path d="${d} V44 H0Z" fill="var(--wc)" opacity=".15"/><path d="${d}" fill="none" stroke="var(--wc)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`;
+}
+function gauge(diff) {
+  const t = diff == null ? .5 : Math.min(1, Math.max(0, (diff + 6) / 12)), ang = Math.PI * (1 - t);
+  const cx = 70, cy = 64, r = 52, x = cx + r * Math.cos(ang), y = cy - r * Math.sin(ang), nx = cx + 40 * Math.cos(ang), ny = cy - 40 * Math.sin(ang);
+  const col = t < .4 ? 'var(--c-fuel)' : t < .65 ? 'var(--warn)' : 'var(--bad)';
+  return `<svg class="gfx" height="58" viewBox="0 0 140 70" role="img" aria-label="Preiszeiger"><path d="M18 64 A52 52 0 0 1 122 64" fill="none" stroke="color-mix(in srgb, var(--wc) 18%, transparent)" stroke-width="11" stroke-linecap="round"/><path d="M18 64 A52 52 0 0 ${t > .5 ? 1 : 0} ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="${col}" stroke-width="11" stroke-linecap="round"/><line x1="70" y1="64" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><circle cx="70" cy="64" r="5" fill="var(--ink)"/></svg>`;
+}
+const kitIcon = k => /jacke|weste/i.test(k) ? 'i-jacket' : /handschuh/i.test(k) ? 'i-glove' : /mütze|stirnband|kappe/i.test(k) ? 'i-cap' : /lampe|reflektor/i.test(k) ? 'i-lamp' : /shirt|unterhemd/i.test(k) ? 'i-shirt' : null;
+function renderWidgets() {
+  const now = new Date(), late = ['abend', 'nacht'].includes(mode()), W = [];
+  const ico = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
+  const w = (key, open, cls, c, body, order) => W.push({order, html: `<button type="button" class="w ${cls}" data-open="${open}" style="--wc:var(--c-${c})">${body}</button>`});
+  // Arbeitsweg
+  if (D.route) { const R = D.route, b = R.best, stau = R.live ? (b.delay > 60 ? `+${Math.round(b.delay / 60)} Stau` : 'frei') : 'ohne Live';
+    const inc = (D.inc || [])[0];
+    w('route', 'commute', 'wide', 'route', `<span class="row2"><span><span class="lb">${ico('car')}${esc(R.label.replace('Weg zur Arbeit', 'Zur Arbeit'))}</span><span class="big">${Math.round(b.sec / 60)}<small> Min.</small></span><span class="sm"><b style="color:${b.delay > 180 ? 'var(--warn)' : 'var(--c-fuel)'}">${stau}</b>${R.leave ? ` · los bis <b style="color:var(--ink)">${hm(R.leave)}</b>` : R.dir === 'home' ? ` · zu Hause ${hm(new Date(+now + b.sec * 1000))}` : ''}</span>${inc ? `<span class="sm">${esc(ICAT[inc.properties.iconCategory] || 'Meldung')} ${esc((inc.properties.roadNumbers || []).join(', '))}</span>` : ''}</span>${miniMap(b.pts)}</span>`, late ? 5 : 1); }
+  // Wetter
+  if (D.weather) { const c = D.weather.current, d = D.weather.daily, H = hourly().filter(x => x.t >= new Date(now - 36e5)).slice(0, 13);
+    const short = (D.wNote || '').split(/(?<!\bca)\.(?:\s|$)|\s–\s/)[0];
+    w('wx', 'weather', '', 'wx', late ? `<span class="lb">${ico('cloud')}Wetter morgen</span><span class="wxi">${wIcon(d.weather_code[1], false)}</span><span class="big">${Math.round(d.temperature_2m_max[1])}°<small> / ${Math.round(d.temperature_2m_min[1])}°</small></span><span class="sm">${esc(condText(d.weather_code[1], d.temperature_2m_max[1]))}${uvSep(d.uv_index_max?.[1])}</span>${spark(hourly().filter(x => ymd(x.t) === ymd(addDays(now, 1))).map(x => x.temp))}`
+      : `<span class="lb">${ico('cloud')}Wetter</span><span class="wxi">${wIcon(c.weather_code, !c.is_day)}</span><span class="big">${Math.round(c.temperature_2m)}°</span><span class="sm">gefühlt ${Math.round(c.apparent_temperature)}°${uvSep(uvNow())}</span>${spark(H.map(x => x.temp))}<span class="sm clamp2" style="color:var(--wc);font-weight:600">${esc(short)}</span>`, late ? 1 : 2); }
+  // Sprit
+  w('fuel', 'fuel', '', 'fuel', S.tk ? (D.fuelBest ? `<span class="lb">${ico('fuel')}Sprit ${({e5: 'E5', e10: 'E10', diesel: 'Diesel'})[S.fuel]}</span><span class="mid">${D.fuelBest.price.toFixed(2).replace('.', ',')} €</span><span class="sm">${D.fuelTip?.diff == null ? 'Verlauf wird aufgebaut' : D.fuelTip.diff <= -3 ? 'günstig' : D.fuelTip.diff >= 3 ? 'teuer' : 'üblich'} · ${esc(D.fuelBest.brand || D.fuelBest.name)}</span>${gauge(D.fuelTip?.diff)}` : `<span class="lb">${ico('fuel')}Sprit</span><span class="mid">…</span><span class="sm">wird geladen</span>`)
+    : `<span class="lb">${ico('fuel')}Sprit</span><span class="mid">–</span><span class="sm">Tankerkönig-Key fehlt</span>`, 4);
+  // S-Bahn als Abfahrtstafel
+  if (D.transit) { const T = D.transit, rows = T.list.slice(0, 3);
+    w('rail', 'transit', 'wide led', 'route', `<span class="lb" style="justify-content:space-between"><span style="display:flex;gap:6px;align-items:center">${ico('train')}Plan B${T.stop ? ' · ab ' + esc(T.stop) : ''}</span><span>${T.back ? 'Richtung Zuhause' : 'Richtung Arbeit'}</span></span><span class="brd">${rows.length ? rows.map(d => `<span style="font-weight:700">${hm(d.real)}</span><span>${esc(d.line)} ${esc(d.dest.replace(/\(.*?\)/g, '').trim())}</span><span class="d ${d.cancelled ? 'late' : d.del > 0 ? 'late' : d.del === null ? 'pl' : 'ok'}">${d.cancelled ? 'fällt aus' : d.del > 0 ? '+' + d.del : d.del === null ? 'Plan' : 'pkt'}</span>`).join('') : '<span></span><span>keine Abfahrten</span><span></span>'}</span>`, late ? 6 : 3); }
+  // Laufen
+  if (D.run) { const r = D.run, icons = [...new Set(r.kit.map(kitIcon).filter(Boolean))].slice(0, 5);
+    const when = ymd(r.dt) === ymd(now) ? hm(r.dt) : `${WD[r.dt.getDay()]} ${hm(r.dt)}`;
+    w('run', 'run', '', 'run', `<span class="lb">${ico('run')}Laufen ${when}</span><span class="mid">wie ${r.runFeel}°</span><span class="sm">${Math.round(r.x.temp)}° · ${r.score >= 75 ? 'gute Bedingungen' : r.score >= 50 ? 'geht so' : 'ungemütlich'}</span><span class="icons" title="${esc(r.kit.join(', '))}">${icons.map(n => `<svg class="i"><use href="#${n}"/></svg>`).join('')}</span>`, late ? 2 : 5); }
+  // Termine
+  if (D.events) { const tv = $('#teV').textContent, ts = $('#teS').textContent, tk = $('#teK').textContent;
+    const waste = D.events.find(e => e.kind === 'muell' && (ymd(e.start) === ymd(addDays(now, 1)) || ymd(e.start) === ymd(now)));
+    w('cal', 'events', '', 'cal', `<span class="lb">${ico('cal')}${esc(tk || 'Termine')}</span>${(() => { const m = (tv || '').match(/^(.+?) (\d{1,2}:\d{2}) Uhr$/); return m ? `<span class="mid">${esc(m[1])}</span><span class="sm"><b style="color:var(--ink)">${m[2]} Uhr</b> · ${esc(ts)}</span>` : `<span class="mid">${esc(tv || 'frei')}</span><span class="sm">${esc(ts)}</span>`; })()}${waste ? `<span class="chip">${ymd(waste.start) === ymd(now) ? 'Heute' : 'Morgen'}: ${esc(waste.title)}</span>` : ''}`, late ? 3 : 6); }
+  // Nachrichten
+  if (D.news) { const tabs = Object.keys(D.news), pref = [...tabs.filter(t => t !== 'Schlagzeilen').reverse(), 'Schlagzeilen'].find(t => D.news[t]?.length) || tabs[0], list = (D.news[pref] || []).slice().sort((a, b) => b.date - a.date);
+    if (list.length) w('news', 'news', 'full', 'news', `<span class="lb" style="justify-content:space-between"><span style="display:flex;gap:6px;align-items:center">${ico('news')}Nachrichten</span><span>${esc(pref)}</span></span><span class="news1">${esc(list[0].title)}</span>${list[1] ? `<span class="news2">${esc(list[1].title)}</span>` : ''}${list[2] ? `<span class="news2">${esc(list[2].title)}</span>` : ''}`, 7); }
+  $('#widgets').innerHTML = W.sort((a, b) => a.order - b.order).map(x => x.html).join('');
+}
+$('#widgets').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openSheet(b.dataset.open); });
+
+/* ---------- Detail-Blatt ---------- */
+let sheetSec = null;
+function openSheet(key) {
+  const sec = $('#sec-' + key); if (!sec) return;
+  sec.classList.remove('closed', 'compact');
+  $('#sheetBody').appendChild(sec); sheetSec = sec;
+  $('#sheet').showModal(); $('#sheetBody').scrollTop = 0;
+  refreshMaps(sec);
+  if (key === 'weather' && rMap) setTimeout(() => rMap.invalidateSize(), 80);
+}
+$('#stampBtn').addEventListener('click', () => $('#btnRefresh').click());
+$('#sheetClose').addEventListener('click', () => $('#sheet').close());
+$('#sheet').addEventListener('click', e => { if (e.target === $('#sheet')) $('#sheet').close(); });
+$('#sheet').addEventListener('close', () => { if (sheetSec) { $('#colA').appendChild(sheetSec); sheetSec = null; } });
+// alte Kachel-Sprünge öffnen jetzt das Blatt
+openCard = key => openSheet(key);
+
+boot();
+}
+</script>
+</body>
+</html>
