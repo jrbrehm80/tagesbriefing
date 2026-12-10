@@ -519,6 +519,9 @@ footer{max-width:1440px;width:calc(100% - 2*max(4vw,16px));margin:4px auto calc(
 .stamp{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:0 14px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--mute);font-size:13px;font-weight:500;cursor:pointer}
 .stamp .i{width:15px;height:15px;opacity:.7}
 .stamp.warn .live{background:#f08a24;animation:none}.stamp.warn{color:var(--ink)}
+.grp2 .two{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px}
+.ptrow{align-items:flex-start!important}.ptl{display:flex;flex-direction:column;gap:3px;min-width:0}.pt1{display:inline-flex;align-items:center;gap:8px}.pt1 .i{width:16px;height:16px;color:var(--c-route)}
+.pt2{font-size:13px;color:var(--mute)}.ptlines{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:2px}.ptlines b{font-size:12px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line)}.ptlines i{font-style:normal;color:var(--mute);font-size:12px}.ptmin{font-weight:600}
 .statl{list-style:none;margin:6px 0 0;padding:0}.statl li{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}.statl li:first-child{border-top:0}
 .statl i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:#2fbf71}.statl li.bad i{background:#f08a24}.statl b{display:block;font-size:15px}.statl small{display:block;color:var(--mute);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
 .statb{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.stamp:hover{color:var(--ink)}
@@ -637,6 +640,11 @@ body[data-dark="1"] .primary,body[data-dark="1"] .daychips button[aria-pressed=t
         <label>DB-Bahnhofsnummer (EVA)<input id="sEvaB" inputmode="numeric"><small>Nürnberg Hbf: 8000284</small></label>
         <label>Nur Züge Richtung<input id="sDirB"><small>Zielbahnhöfe, mit | getrennt</small></label>
       </div>
+      <div class="grp2"><h4>Vergleich Auto – Bus &amp; Bahn</h4>
+        <small class="mute">Leer lassen: das Briefing nimmt die nächstgelegene Haltestelle. Sonst Haltestellen-Name wie in der VGN-App.</small>
+        <div class="two"><label>Haltestelle zu Hause<input id="sPtFrom" placeholder="z. B. Feucht"></label><label>Fußweg (Min.)<input id="sPtFromWalk" inputmode="numeric" placeholder="5"></label></div>
+        <div class="two"><label>Haltestelle bei der Arbeit<input id="sPtTo" placeholder="z. B. Nordostpark"></label><label>Fußweg (Min.)<input id="sPtToWalk" inputmode="numeric" placeholder="5"></label></div>
+      </div>
     </section>
 
     <section class="sp" id="sp-news" role="tabpanel">
@@ -746,7 +754,7 @@ const DEF = {
   home: {addr: '', lat: null, lon: null},
   work: {addr: '', lat: null, lon: null},
   arrive: '08:00', switchAt: '11:30', days: [1,2,3,4,5],
-  tt: '', gk: '', ttsVoice: 'auto', ttsKey: '', workCal: '', hoDays: [], push: {on: false, leave: true, jam: true, warn: true, lead: 15}, tk: '', fuel: 'e5', line: '',
+  tt: '', gk: '', ttsVoice: 'auto', ttsKey: '', workCal: '', hoDays: [], ptFrom: '', ptFromWalk: '', ptTo: '', ptToWalk: '', push: {on: false, leave: true, jam: true, warn: true, lead: 15}, tk: '', fuel: 'e5', line: '',
   stA: '', dirA: '', stB: '', dirB: '', evaA: '', evaB: '',
   proxy: 'https://api.allorigins.win/raw?url=',
   feeds: `Schlagzeilen | https://www.tagesschau.de/xml/rss2/`,
@@ -1068,12 +1076,15 @@ async function nearStop(q) {
   return L[0];
 }
 async function loadPT(from, to, arriveAt) {
-  const key = [from.lat, from.lon, to.lat, to.lon, arriveAt ? +arriveAt : ''].join('|');
+  const key = [from.lat, from.lon, to.lat, to.lon, arriveAt ? +arriveAt : '', S.ptFrom, S.ptFromWalk, S.ptTo, S.ptToWalk].join('|');
   if (ptCache && ptCache.key === key && Date.now() - ptCache.at < 10 * 60e3) { D.pt = ptCache.pt; renderCommute(); return; }
   try {
     const t = arriveAt || new Date(), p2 = n => String(n).padStart(2, '0');
     // Adressen direkt nimmt die VGN-Auskunft nicht an: nächstgelegene Haltestelle suchen, Fußweg dazurechnen
-    const [a, z] = await Promise.all([nearStop(from), nearStop(to)]);
+    const fixed = async (name, walk, q) => name.trim() ? {id: await efaStop(name), name, walk: +walk || 5} : nearStop(q);
+    const fromHome = Math.abs(from.lat - S.home.lat) < 1e-6 && Math.abs(from.lon - S.home.lon) < 1e-6;
+    const homeStop = () => fixed(S.ptFrom || '', S.ptFromWalk, S.home), workStop = () => fixed(S.ptTo || '', S.ptToWalk, S.work);
+    const [a, z] = await Promise.all(fromHome ? [homeStop(), workStop()] : [workStop(), homeStop()]);
     const u = `${EFA}/XML_TRIP_REQUEST2?outputFormat=rapidJSON&type_origin=stop&name_origin=${encodeURIComponent(a.id)}&type_destination=stop&name_destination=${encodeURIComponent(z.id)}` +
       `&itdTripDateTimeDepArr=${arriveAt ? 'arr' : 'dep'}&itdDate=${t.getFullYear()}${p2(t.getMonth() + 1)}${p2(t.getDate())}&itdTime=${p2(t.getHours())}${p2(t.getMinutes())}&useRealtime=1&calcNumberOfTrips=4`;
     const j = await getJSONany(u);
@@ -1160,7 +1171,7 @@ function renderCommute() {
   setTile('tc', R.label.replace('Weg zur Arbeit', 'Zur Arbeit'), `${Math.round(b.sec/60)} Min.`, stau);
   peek('commute', `${Math.round(b.sec/60)} Min. · ${stau}`);
   $('#cAlts').innerHTML = R.routes.map((r, i) => `<li class="row"><span><span class="dot" style="background:${RC[i]}"></span>${i ? `Alternative ${i} <span class="mute">(+${Math.round((r.sec - b.sec)/60)} Min.)</span>` : 'Schnellste Route'}</span><span class="nowrap">${Math.round(r.sec/60)} Min. · ${(r.len/1000).toFixed(0)} km</span></li>`).join('') +
-    (D.pt ? `<li class="row"><span><svg class="i" style="width:16px;height:16px;vertical-align:-3px;margin-right:6px;color:var(--c-route)"><use href="#i-train"/></svg>Bus &amp; Bahn <span class="mute">(${D.pt.lines.join(', ')}${D.pt.changes ? `, ${D.pt.changes}× umsteigen` : ''})</span></span><span class="nowrap">${D.pt.min} Min. · ab ${hm(D.pt.dep)}</span></li>` : '');
+    (D.pt ? `<li class="row ptrow"><span class="ptl"><span class="pt1"><svg class="i"><use href="#i-train"/></svg>Bus &amp; Bahn</span><span class="pt2">ab ${hm(D.pt.dep)} · an ${hm(D.pt.arr)}${D.pt.changes ? ` · ${D.pt.changes}× umsteigen` : ' · direkt'}</span><span class="ptlines">${D.pt.lines.map(l => `<b>${esc(l)}</b>`).join('<i>›</i>')}</span></span><span class="nowrap ptmin">${D.pt.min} Min.</span></li>` : '');
   D.ptHint = D.pt && R.live && (D.pt.min <= Math.round(b.sec / 60) + 3 || (b.delay > 600 && D.pt.min <= Math.round(b.sec / 60) + 10)) && !D.pt.late
     ? (D.pt.min < Math.round(b.sec / 60) ? `Bus & Bahn heute schneller: ${D.pt.min} Min., ab ${hm(D.pt.dep)}` : `Bus & Bahn heute fast gleich schnell: ${D.pt.min} Min., ab ${hm(D.pt.dep)}`) : '';
   $('#cNav').href = `https://www.google.com/maps/dir/?api=1&origin=${R.from.lat},${R.from.lon}&destination=${R.to.lat},${R.to.lon}&travelmode=driving`;
@@ -1984,7 +1995,7 @@ $('#nTabs').addEventListener('click', e => { const b = e.target.closest('button'
 $('#nMore').addEventListener('click', e => { if (e.target.id === 'nMoreBtn') { nAll = true; renderNews(); } });
 $('#btnRefresh').addEventListener('click', () => { incAt = 0; tick(true); });
 
-const F = {sHome: 'home', sWork: 'work', sArrive: 'arrive', sSwitch: 'switchAt', sWorkCal: 'workCal', sTT: 'tt', sGK: 'gk', sTtsV: 'ttsVoice', sTtsK: 'ttsKey', sTK: 'tk', sFuel: 'fuel', sLine: 'line', sStA: 'stA', sDirA: 'dirA', sStB: 'stB', sDirB: 'dirB', sEvaA: 'evaA', sEvaB: 'evaB', sProxy: 'proxy', sRunM: 'runM', sRunE: 'runE', sRunS: 'runS', sFeeds: 'feeds', sNewsAge: 'newsAge', sIcs: 'ics', sBday: 'bday', sUrlaub: 'urlaub', sEvt: 'evt', sSyncKey: 'syncKey'};
+const F = {sHome: 'home', sWork: 'work', sArrive: 'arrive', sSwitch: 'switchAt', sWorkCal: 'workCal', sTT: 'tt', sGK: 'gk', sTtsV: 'ttsVoice', sTtsK: 'ttsKey', sTK: 'tk', sFuel: 'fuel', sLine: 'line', sStA: 'stA', sDirA: 'dirA', sStB: 'stB', sDirB: 'dirB', sEvaA: 'evaA', sEvaB: 'evaB', sPtFrom: 'ptFrom', sPtFromWalk: 'ptFromWalk', sPtTo: 'ptTo', sPtToWalk: 'ptToWalk', sProxy: 'proxy', sRunM: 'runM', sRunE: 'runE', sRunS: 'runS', sFeeds: 'feeds', sNewsAge: 'newsAge', sIcs: 'ics', sBday: 'bday', sUrlaub: 'urlaub', sEvt: 'evt', sSyncKey: 'syncKey'};
 const pushDef = () => Object.assign({on: false, leave: true, jam: true, warn: true, lead: 15}, S.push || {});
 function fillForm() {
   fillVoices();
