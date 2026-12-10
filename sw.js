@@ -1,5 +1,5 @@
-// Tagesbriefing – Service Worker: App startet schnell und auch offline (mit zuletzt geladener Seite)
-const CACHE = 'briefing-v1';
+// Tagesbriefing – Service Worker: App startet schnell und auch offline (mit zuletzt geladener Seite) und zeigt Benachrichtigungen
+const CACHE = 'briefing-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -12,4 +12,17 @@ self.addEventListener('fetch', e => {
   // Seite: erst Netz (immer aktuelle Fassung), sonst gespeicherte Kopie
   e.respondWith(fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
     .catch(() => caches.match(e.request).then(r => r || caches.match('./index.html'))));
+});
+// Benachrichtigung vom eigenen Worker
+self.addEventListener('push', e => {
+  let m = {}; try { m = e.data ? e.data.json() : {}; } catch { m = {body: e.data && e.data.text()}; }
+  e.waitUntil(self.registration.showNotification(m.title || 'Tagesbriefing', {
+    body: m.body || '', tag: m.tag || 'briefing', renotify: true, icon: 'icon-192.png', badge: 'icon-192.png', lang: 'de', data: {url: './'}
+  }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(list => {
+    const c = list.find(x => x.url.includes(self.registration.scope)); return c ? c.focus() : self.clients.openWindow('./');
+  }));
 });

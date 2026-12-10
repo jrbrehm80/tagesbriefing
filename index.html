@@ -704,6 +704,13 @@ body[data-dark="1"] .primary,body[data-dark="1"] .daychips button[aria-pressed=t
         <small class="mute">Gleicher Schlüssel wie im Worker (Variable SYNC_KEY) und auf allen Geräten. Einstellungen und Abfuhrkalender werden dann automatisch abgeglichen.</small>
         <div class="row"><span class="small mute" id="syncInfo">Noch nicht abgeglichen.</span><button type="button" class="ghost" id="bSync">Jetzt abgleichen</button></div>
       </div>
+      <div class="grp2"><h4>Benachrichtigungen <span class="stat" id="stPush"></span></h4>
+        <small class="mute">Dein Worker prüft alle 5 Minuten und meldet sich nur, wenn es zählt. Braucht den Abgleich oben und im Worker den Zeitplan „*/5 * * * *“.</small>
+        <div class="daychips" id="sPushOpt"><button type="button" data-k="leave" aria-pressed="true">Losfahren</button><button type="button" data-k="jam" aria-pressed="true">Stau</button><button type="button" data-k="warn" aria-pressed="true">Wetterwarnung</button></div>
+        <label>Erinnerung vor dem Losfahren<select id="sPushLead"><option value="5">5 Minuten</option><option value="10">10 Minuten</option><option value="15">15 Minuten</option><option value="20">20 Minuten</option><option value="30">30 Minuten</option></select></label>
+        <div class="rowbtns"><button type="button" id="bPush">Auf diesem Gerät einschalten</button><button type="button" class="ghost" id="bPushTest">Test senden</button></div>
+        <span class="small mute" id="pushInfo"></span>
+      </div>
       <div class="grp2"><h4>Manuell übertragen</h4>
         <textarea id="sJson" rows="5" placeholder="Hier exportierte Einstellungen einfügen"></textarea>
         <div class="rowbtns"><button type="button" id="bExport">Exportieren &amp; kopieren</button><button type="button" id="bImport">Importieren</button></div>
@@ -739,7 +746,7 @@ const DEF = {
   home: {addr: '', lat: null, lon: null},
   work: {addr: '', lat: null, lon: null},
   arrive: '08:00', switchAt: '11:30', days: [1,2,3,4,5],
-  tt: '', gk: '', ttsVoice: 'auto', ttsKey: '', workCal: '', hoDays: [], tk: '', fuel: 'e5', line: '',
+  tt: '', gk: '', ttsVoice: 'auto', ttsKey: '', workCal: '', hoDays: [], push: {on: false, leave: true, jam: true, warn: true, lead: 15}, tk: '', fuel: 'e5', line: '',
   stA: '', dirA: '', stB: '', dirB: '', evaA: '', evaB: '',
   proxy: 'https://api.allorigins.win/raw?url=',
   feeds: `Schlagzeilen | https://www.tagesschau.de/xml/rss2/`,
@@ -1496,7 +1503,7 @@ async function loadEvents() {
   ev.sort((a, b) => a.start - b.start);
   { const n = new Date(), sig = () => [atHome(n), atHome(addDays(n, 1)), +arrivalFor(nextWorkday(n)).at, +arrivalFor(n).at, freeReason(n), freeReason(addDays(n, 1))].join('|');
     const before = sig(); D.events = ev;
-    if (sig() !== before) { gCache = null; loadCommute(); loadTransit(); } }
+    if (sig() !== before) { gCache = null; loadCommute(); loadTransit(); } sendPlan(); }
   if (errs.length) $('#eErr').textContent = 'Nicht geladen – ' + errs.join(' · ');
   $('#eHint').textContent = cals.length || wTxt ? '' : 'Tipp: Unter Einstellungen deinen Kalender (ICS-Link) und die Abfuhrkalender-Datei eintragen.';
   renderEvents();
@@ -1965,8 +1972,10 @@ $('#nMore').addEventListener('click', e => { if (e.target.id === 'nMoreBtn') { n
 $('#btnRefresh').addEventListener('click', () => { incAt = 0; tick(true); });
 
 const F = {sHome: 'home', sWork: 'work', sArrive: 'arrive', sSwitch: 'switchAt', sWorkCal: 'workCal', sTT: 'tt', sGK: 'gk', sTtsV: 'ttsVoice', sTtsK: 'ttsKey', sTK: 'tk', sFuel: 'fuel', sLine: 'line', sStA: 'stA', sDirA: 'dirA', sStB: 'stB', sDirB: 'dirB', sEvaA: 'evaA', sEvaB: 'evaB', sProxy: 'proxy', sRunM: 'runM', sRunE: 'runE', sRunS: 'runS', sFeeds: 'feeds', sNewsAge: 'newsAge', sIcs: 'ics', sBday: 'bday', sUrlaub: 'urlaub', sEvt: 'evt', sSyncKey: 'syncKey'};
+const pushDef = () => Object.assign({on: false, leave: true, jam: true, warn: true, lead: 15}, S.push || {});
 function fillForm() {
   fillVoices();
+  { const P = pushDef(); $('#sPushOpt').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', P[b.dataset.k] !== false)); $('#sPushLead').value = String(P.lead); pushUI(); }
   for (const [id, k] of Object.entries(F)) $('#' + id).value = typeof S[k] === 'object' ? S[k].addr : S[k];
   $('#sDays').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', S.days.includes(+b.dataset.d)));
   keyStatus();
@@ -1991,6 +2000,54 @@ function keyStatus() {
   try { const si = localStorage.getItem('briefing-syncinfo'); if (si) $('#syncInfo').textContent = si; } catch {}
 }
 document.querySelector('.snav').addEventListener('click', e => { const b = e.target.closest('button'); if (b) showSp(b.dataset.sp); });
+$('#sPushOpt').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
+/* ---------- Benachrichtigungen: Gerät beim eigenen Worker anmelden ---------- */
+const pushOK = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && /^https:/.test(location.protocol);
+async function pushReq(path, method, body) {
+  const base = workerBase(); if (!base || !S.syncKey) throw new Error('Abgleich (Worker und Schlüssel) zuerst einrichten');
+  const r = await fetch(base + path, {method, headers: {'X-Sync-Key': S.syncKey, 'Content-Type': 'application/json'}, body: body ? JSON.stringify(body) : undefined});
+  const t = await r.text(); if (!r.ok) throw new Error(/url fehlt/.test(t) ? 'Worker ist noch die alte Fassung – bitte den neuen worker.js einspielen' : `HTTP ${r.status}${t ? ' – ' + t.slice(0, 120) : ''}`); try { return JSON.parse(t); } catch { return t; }
+}
+async function pushSub() { if (!pushOK()) return null; const reg = await navigator.serviceWorker.ready; return reg.pushManager.getSubscription(); }
+async function pushUI() {
+  const b = $('#bPush'), info = $('#pushInfo'), stat = $('#stPush');
+  if (!pushOK()) { b.disabled = true; info.textContent = /^https:/.test(location.protocol) ? 'Dieser Browser kann keine Benachrichtigungen empfangen. Am iPhone erst über „Zum Home-Bildschirm“ installieren.' : 'Nur auf der veröffentlichten Seite (https) möglich.'; stat.textContent = 'nicht möglich'; stat.className = 'stat warn'; return; }
+  const sub = await pushSub().catch(() => null);
+  b.textContent = sub ? 'Auf diesem Gerät ausschalten' : 'Auf diesem Gerät einschalten';
+  stat.textContent = sub ? 'an' : 'aus'; stat.className = 'stat ' + (sub ? 'ok' : 'warn');
+  $('#bPushTest').disabled = !sub;
+}
+function devName() { const u = navigator.userAgent; return (/Android/.test(u) ? 'Android' : /iPhone|iPad/.test(u) ? 'iPhone' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : 'Gerät') + ' · ' + (/Edg\//.test(u) ? 'Edge' : /Firefox/.test(u) ? 'Firefox' : /Chrome/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : 'Browser'); }
+$('#bPush').addEventListener('click', async () => {
+  const info = $('#pushInfo'); info.textContent = '…';
+  try {
+    let sub = await pushSub();
+    if (sub) { await pushReq('/push/sub', 'DELETE', {endpoint: sub.endpoint}).catch(() => {}); await sub.unsubscribe(); info.textContent = 'Auf diesem Gerät ausgeschaltet.'; }
+    else {
+      if (await Notification.requestPermission() !== 'granted') throw new Error('Benachrichtigungen wurden im Browser nicht erlaubt');
+      const {key} = await pushReq('/push/key', 'GET'), reg = await navigator.serviceWorker.ready;
+      const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((key.length + 3) % 4)), c => c.charCodeAt(0));
+      sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: raw});
+      const r = await pushReq('/push/sub', 'POST', {...sub.toJSON(), name: devName()});
+      S.push = Object.assign(pushDef(), {on: true}); save(); touch(); sendPlan();
+      info.textContent = `Eingeschaltet – ${r.devices} ${r.devices === 1 ? 'Gerät' : 'Geräte'} angemeldet.`;
+    }
+  } catch (e) { info.textContent = 'Nicht möglich: ' + e.message + (/brave/i.test(navigator.brave ? 'brave' : '') ? ' (Brave: unter Einstellungen → Datenschutz „Google-Dienste für Push-Nachrichten“ erlauben)' : ''); }
+  pushUI();
+});
+$('#bPushTest').addEventListener('click', async () => {
+  try { const r = await pushReq('/push/test', 'POST'); $('#pushInfo').textContent = 'Gesendet an: ' + (r.sent || []).map(x => `${x.name} (${x.status || x.error})`).join(', '); }
+  catch (e) { $('#pushInfo').textContent = 'Fehler: ' + e.message; }
+});
+// Tagesplan für den Worker: Homeoffice, frei und Ankunftsziel für heute und die nächsten Tage
+let planSig = '';
+function sendPlan() {
+  if (!pushDef().on || !workerBase() || !S.syncKey) return;
+  const days = {}, n = new Date();
+  for (let i = 0; i < 4; i++) { const d = addDays(n, i), a = arrivalFor(d).at; days[ymd(d)] = {home: atHome(d), free: !!freeReason(d), arrive: hm(a)}; }
+  const sig = JSON.stringify(days); if (sig === planSig) return; planSig = sig;
+  pushReq('/push/plan', 'PUT', {days, at: Date.now()}).catch(() => { planSig = ''; });
+}
 $('#sDays').addEventListener('click', e => { const b = e.target.closest('button'); if (b) b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); });
 document.querySelectorAll('[data-show]').forEach(b => b.addEventListener('click', () => { const i = $('#' + b.dataset.show); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.textContent = show ? 'Verbergen' : 'Zeigen'; }));
 ['#sTT', '#sTK', '#sProxy', '#sSyncKey'].forEach(id => $(id).addEventListener('input', keyStatus));
@@ -2015,6 +2072,7 @@ $('#sForm').addEventListener('submit', e => {
     if (k === 'home' || k === 'work') { if (v !== S[k].addr) S[k] = {addr: v, lat: null, lon: null}; } else S[k] = v;
   }
   S.days = [...$('#sDays').querySelectorAll('button[aria-pressed=true]')].map(b => +b.dataset.d);
+  { const P = pushDef(); $('#sPushOpt').querySelectorAll('button').forEach(b => P[b.dataset.k] = b.getAttribute('aria-pressed') === 'true'); P.lead = +$('#sPushLead').value; S.push = P; }
   S.updatedAt = Date.now();
   save(); $('#dlg').close();
   if (cMap) { cMap.remove(); cMap = null; cLayers = null; }
@@ -2200,7 +2258,7 @@ $('#dayHO').addEventListener('click', () => {
   const now = new Date(), late = ['abend', 'nacht'].includes(mode()), k = ymd(late ? addDays(now, 1) : now), t = ymd(now);
   S.hoDays = (S.hoDays || []).filter(x => x >= t);   // alte Tage aufräumen
   S.hoDays = S.hoDays.includes(k) ? S.hoDays.filter(x => x !== k) : [...S.hoDays, k];
-  save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist();
+  save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];

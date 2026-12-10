@@ -39,3 +39,19 @@ Danach gilt: Was du auf einem Gerät änderst (inkl. Abfuhrkalender), ist beim n
 ## Freigegebene Seiten im Worker
 
 `www.tagesschau.de`, `www.bing.com`, `efa.vgn.de`, `dbf.finalrewind.org`, Google- und Outlook-Kalender. Für weitere Kalender oder Veranstaltungs-Feeds den Host in die Liste `ERLAUBT` aufnehmen.
+
+## 4. Benachrichtigungen einrichten (optional)
+
+Der Worker prüft alle 5 Minuten und meldet sich nur, wenn es zählt: Erinnerung vor dem Losfahren, Stau ab 10 Minuten, amtliche Wetterwarnungen. An freien Tagen und im Homeoffice bleibt er still.
+
+1. **Worker aktualisieren:** In Cloudflare den Worker öffnen → *Edit code* → Inhalt durch die neue `worker.js` ersetzen → *Deploy*.
+   Die bisherigen Variablen (`SYNC_KEY`, KV-Bindung `BRIEFING`) bleiben, wie sie sind. Falls du zusätzliche Seiten freigegeben hattest (z. B. Gemeinde, Feuerwehr), unter *Settings → Variables* die Variable `ERLAUBT_EXTRA` mit diesen Adressen anlegen.
+2. **Zeitplan anlegen:** Worker → *Settings → Triggers → Cron Triggers → Add* → `*/5 * * * *` → speichern.
+3. **Optional:** Variable `VAPID_SUB` = `mailto:deine@adresse.de` (Kontaktadresse für die Push-Dienste).
+4. **Im Briefing:** Einstellungen → Übertragen → *Benachrichtigungen* → „Auf diesem Gerät einschalten“ → im Browser erlauben → „Test senden“.
+
+Hinweise:
+- Für Stau und Losfahr-Erinnerung braucht der Worker den TomTom-Key (kommt über den Abgleich mit).
+- **Brave:** unter Einstellungen → Datenschutz „Google-Dienste für Push-Nachrichten verwenden“ einschalten.
+- **iPhone:** nur, wenn das Briefing über „Zum Home-Bildschirm“ installiert ist.
+- Kostenlos: Cloudflare erlaubt im Gratis-Tarif 100 000 Aufrufe pro Tag, der Zeitplan braucht rund 300.
