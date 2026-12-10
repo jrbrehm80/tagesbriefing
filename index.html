@@ -1056,17 +1056,30 @@ async function googleRoutes(from, to, arriveAt, dir) {
 }
 /* Bus & Bahn von Haustür zu Haustür (VGN-Verbindungsauskunft, mit Echtzeit soweit vorhanden) */
 let ptCache = null;
+async function nearStop(q) {
+  const k = 'briefing-stop-' + q.lat.toFixed(4) + ',' + q.lon.toFixed(4);
+  try { const c = JSON.parse(localStorage.getItem(k)); if (c?.id) return c; } catch {}
+  const j = await getJSONany(`${EFA}/XML_COORD_REQUEST?outputFormat=rapidJSON&coordOutputFormat=WGS84[dd.ddddd]&coord=${encodeURIComponent(`${q.lon.toFixed(5)}:${q.lat.toFixed(5)}:WGS84[dd.ddddd]`)}&inclFilter=1&type_1=STOP&radius_1=1500&max=5`);
+  const dist = (la, lo) => Math.hypot((la - q.lat) * 111320, (lo - q.lon) * 111320 * Math.cos(q.lat * Math.PI / 180));
+  const L = (j.locations || []).map(l => { const [la, lo] = (l.coord || []).map(Number); const d = isFinite(la) && Math.abs(la) <= 90 ? dist(la, lo) : 400; return {id: l.id, name: l.name, walk: Math.max(2, Math.round(d * 1.3 / 80))}; })
+    .filter(l => l.id).sort((x, y) => x.walk - y.walk);
+  if (!L.length || L[0].walk > 25) throw new Error('keine Haltestelle in der Nähe');
+  try { localStorage.setItem(k, JSON.stringify(L[0])); } catch {}
+  return L[0];
+}
 async function loadPT(from, to, arriveAt) {
   const key = [from.lat, from.lon, to.lat, to.lon, arriveAt ? +arriveAt : ''].join('|');
   if (ptCache && ptCache.key === key && Date.now() - ptCache.at < 10 * 60e3) { D.pt = ptCache.pt; renderCommute(); return; }
   try {
-    const t = arriveAt || new Date(), p2 = n => String(n).padStart(2, '0'), c = q => `${q.lon.toFixed(5)}:${q.lat.toFixed(5)}:WGS84[dd.ddddd]`;
-    const u = `${EFA}/XML_TRIP_REQUEST2?outputFormat=rapidJSON&coordOutputFormat=WGS84[dd.ddddd]&type_origin=coord&name_origin=${encodeURIComponent(c(from))}&type_destination=coord&name_destination=${encodeURIComponent(c(to))}` +
+    const t = arriveAt || new Date(), p2 = n => String(n).padStart(2, '0');
+    // Adressen direkt nimmt die VGN-Auskunft nicht an: nächstgelegene Haltestelle suchen, Fußweg dazurechnen
+    const [a, z] = await Promise.all([nearStop(from), nearStop(to)]);
+    const u = `${EFA}/XML_TRIP_REQUEST2?outputFormat=rapidJSON&type_origin=stop&name_origin=${encodeURIComponent(a.id)}&type_destination=stop&name_destination=${encodeURIComponent(z.id)}` +
       `&itdTripDateTimeDepArr=${arriveAt ? 'arr' : 'dep'}&itdDate=${t.getFullYear()}${p2(t.getMonth() + 1)}${p2(t.getDate())}&itdTime=${p2(t.getHours())}${p2(t.getMinutes())}&useRealtime=1&calcNumberOfTrips=4`;
     const j = await getJSONany(u);
     const tm = (o, k) => new Date(o[k + 'Estimated'] || o[k + 'Planned']);
     const list = (j.journeys || []).map(J => {
-      const L = J.legs || [], dep = tm(L[0].origin, 'departureTime'), arr = tm(L.at(-1).destination, 'arrivalTime');
+      const L = J.legs || [], dep = new Date(+tm(L[0].origin, 'departureTime') - a.walk * 60e3), arr = new Date(+tm(L.at(-1).destination, 'arrivalTime') + z.walk * 60e3);
       const rides = L.filter(l => ![99, 100, 107].includes(l.transportation?.product?.class) && l.transportation?.number);
       return {dep, arr, min: Math.round((arr - dep) / 60e3), changes: Math.max(0, rides.length - 1), lines: rides.map(l => normLine(l.transportation.number)), late: rides.some(l => l.origin?.departureTimeEstimated && new Date(l.origin.departureTimeEstimated) - new Date(l.origin.departureTimePlanned) >= 3 * 60e3)};
     }).filter(x => !isNaN(x.min) && (arriveAt ? x.arr <= +arriveAt + 60e3 : x.dep >= Date.now() - 60e3));
