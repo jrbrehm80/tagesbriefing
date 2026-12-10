@@ -248,10 +248,17 @@ body[data-dark="1"] .dayc{box-shadow:0 0 0 1px var(--line)}
 .dhd h2{font-size:14px;font-weight:700;color:var(--mute)}
 .dhd button{min-height:36px;padding:0 10px;font-size:14px;color:var(--acc);background:transparent}
 .dbtns{display:flex;align-items:center;gap:2px}
+.dhd h2{cursor:pointer;user-select:none}.dhd h2 small{font-weight:600;font-size:12px;opacity:.6}
+#dayList:has(.wkv){display:block}
+.wkv{display:grid;grid-template-columns:54px 84px 1fr;gap:0;margin-top:4px}
+.wkv>div{padding:9px 0;border-top:1px solid var(--line);display:flex;align-items:center;min-height:44px}.wkv>div:nth-child(-n+3){border-top:0}
+.wkd{flex-direction:column;align-items:flex-start!important;justify-content:center;line-height:1.15}.wkd b{font-size:15px}.wkd span{font-size:12px;color:var(--mute)}.wkd.off b{color:var(--mute)}
+.wkw{gap:6px;font-size:13px;color:var(--mute);white-space:nowrap}.wkw svg{width:26px;height:26px;flex:none}.wkw b{color:var(--ink);font-size:14px}
+.wkt{font-size:13.5px;line-height:1.35;flex-wrap:wrap;gap:0 4px}.wkc{display:inline-block;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);font-weight:600;font-size:12px}
 .dhd .hochip{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 11px;border-radius:999px;border:1px solid var(--line);color:var(--mute);font-weight:600;font-size:13px}
 .dhd .hochip .i{width:16px;height:16px}
 .dhd .hochip[aria-pressed=true]{background:color-mix(in srgb,var(--c-route) 14%,transparent);border-color:transparent;color:var(--c-route)}
-.dhd .hochip:disabled{opacity:1;cursor:default}
+.dhd .hochip:disabled{opacity:1;cursor:default}.dhd .hochip[hidden]{display:none}
 .tl{display:grid;grid-template-columns:52px 16px minmax(0,1fr);column-gap:10px;margin-top:10px}
 .tl .t{font-weight:700;font-size:15px;color:var(--mute);padding-top:1px;white-space:nowrap}
 .tl .t.hot{color:var(--acc)}
@@ -1040,6 +1047,27 @@ async function googleRoutes(from, to, arriveAt, dir) {
   gCache = {key, at: Date.now(), routes};
   return routes;
 }
+/* Bus & Bahn von Haustür zu Haustür (VGN-Verbindungsauskunft, mit Echtzeit soweit vorhanden) */
+let ptCache = null;
+async function loadPT(from, to, arriveAt) {
+  const key = [from.lat, from.lon, to.lat, to.lon, arriveAt ? +arriveAt : ''].join('|');
+  if (ptCache && ptCache.key === key && Date.now() - ptCache.at < 10 * 60e3) { D.pt = ptCache.pt; renderCommute(); return; }
+  try {
+    const t = arriveAt || new Date(), p2 = n => String(n).padStart(2, '0'), c = q => `${q.lon.toFixed(5)}:${q.lat.toFixed(5)}:WGS84[dd.ddddd]`;
+    const u = `${EFA}/XML_TRIP_REQUEST2?outputFormat=rapidJSON&coordOutputFormat=WGS84[dd.ddddd]&type_origin=coord&name_origin=${encodeURIComponent(c(from))}&type_destination=coord&name_destination=${encodeURIComponent(c(to))}` +
+      `&itdTripDateTimeDepArr=${arriveAt ? 'arr' : 'dep'}&itdDate=${t.getFullYear()}${p2(t.getMonth() + 1)}${p2(t.getDate())}&itdTime=${p2(t.getHours())}${p2(t.getMinutes())}&useRealtime=1&calcNumberOfTrips=4`;
+    const j = await getJSONany(u);
+    const tm = (o, k) => new Date(o[k + 'Estimated'] || o[k + 'Planned']);
+    const list = (j.journeys || []).map(J => {
+      const L = J.legs || [], dep = tm(L[0].origin, 'departureTime'), arr = tm(L.at(-1).destination, 'arrivalTime');
+      const rides = L.filter(l => ![99, 100, 107].includes(l.transportation?.product?.class) && l.transportation?.number);
+      return {dep, arr, min: Math.round((arr - dep) / 60e3), changes: Math.max(0, rides.length - 1), lines: rides.map(l => normLine(l.transportation.number)), late: rides.some(l => l.origin?.departureTimeEstimated && new Date(l.origin.departureTimeEstimated) - new Date(l.origin.departureTimePlanned) >= 3 * 60e3)};
+    }).filter(x => !isNaN(x.min) && (arriveAt ? x.arr <= +arriveAt + 60e3 : x.dep >= Date.now() - 60e3));
+    const pt = arriveAt ? list.sort((a, b) => b.dep - a.dep)[0] : list.sort((a, b) => a.arr - b.arr)[0];
+    D.pt = pt || null; ptCache = {key, at: Date.now(), pt: D.pt};
+  } catch { D.pt = null; }
+  renderCommute();
+}
 async function loadCommute() {
   $('#cErr').textContent = '';
   try {
@@ -1076,6 +1104,7 @@ async function loadCommute() {
     routes.sort((a, b) => a.sec - b.sec);
     D.route = {label, best: routes[0], routes, live, src, dir, from, to, arriveAt};
     renderCommute();
+    loadPT(from, to, arriveAt);
     if (!live) $('#cInc').innerHTML = S.tt ? '<li class="mute">Meldungen gerade nicht verfügbar.</li>' : '<li class="mute">Für Unfall- und Baustellenmeldungen einen TomTom-Key in den Einstellungen eintragen.</li>';
     else if (Date.now() - incAt > 15*60e3 || incPts !== routes[0].pts.length) { incAt = Date.now(); incPts = routes[0].pts.length; loadIncidents(routes[0].pts); }
   } catch (e) { fail('#cErr', 'Route', e); setTile('tc', null, '–', 'nicht verfügbar'); }
@@ -1110,7 +1139,10 @@ function renderCommute() {
   scheduleBoard();
   setTile('tc', R.label.replace('Weg zur Arbeit', 'Zur Arbeit'), `${Math.round(b.sec/60)} Min.`, stau);
   peek('commute', `${Math.round(b.sec/60)} Min. · ${stau}`);
-  $('#cAlts').innerHTML = R.routes.map((r, i) => `<li class="row"><span><span class="dot" style="background:${RC[i]}"></span>${i ? `Alternative ${i} <span class="mute">(+${Math.round((r.sec - b.sec)/60)} Min.)</span>` : 'Schnellste Route'}</span><span class="nowrap">${Math.round(r.sec/60)} Min. · ${(r.len/1000).toFixed(0)} km</span></li>`).join('');
+  $('#cAlts').innerHTML = R.routes.map((r, i) => `<li class="row"><span><span class="dot" style="background:${RC[i]}"></span>${i ? `Alternative ${i} <span class="mute">(+${Math.round((r.sec - b.sec)/60)} Min.)</span>` : 'Schnellste Route'}</span><span class="nowrap">${Math.round(r.sec/60)} Min. · ${(r.len/1000).toFixed(0)} km</span></li>`).join('') +
+    (D.pt ? `<li class="row"><span><svg class="i" style="width:16px;height:16px;vertical-align:-3px;margin-right:6px;color:var(--c-route)"><use href="#i-train"/></svg>Bus &amp; Bahn <span class="mute">(${D.pt.lines.join(', ')}${D.pt.changes ? `, ${D.pt.changes}× umsteigen` : ''})</span></span><span class="nowrap">${D.pt.min} Min. · ab ${hm(D.pt.dep)}</span></li>` : '');
+  D.ptHint = D.pt && R.live && (D.pt.min <= Math.round(b.sec / 60) + 3 || (b.delay > 600 && D.pt.min <= Math.round(b.sec / 60) + 10)) && !D.pt.late
+    ? (D.pt.min < Math.round(b.sec / 60) ? `Bus & Bahn heute schneller: ${D.pt.min} Min., ab ${hm(D.pt.dep)}` : `Bus & Bahn heute fast gleich schnell: ${D.pt.min} Min., ab ${hm(D.pt.dep)}`) : '';
   $('#cNav').href = `https://www.google.com/maps/dir/?api=1&origin=${R.from.lat},${R.from.lon}&destination=${R.to.lat},${R.to.lon}&travelmode=driving`;
   if (!window.L) return;
   if (!cMap) {
@@ -1763,6 +1795,7 @@ function briefingText() {
     p.push(`${to[0].toUpperCase() + to.slice(1)} brauchst du ${late ? 'morgen etwa' : 'gerade'} ${min} Minuten${extra}.`);
     if (D.route.leave && D.route.leave > now) p.push(`Fahr spätestens um ${sayTime(D.route.leave)} los${D.route.whyEv ? ', wegen deines Termins um ' + sayTime(D.route.whyEv.start) : ''}.`);
   }
+  if (D.ptHint && !atHome(refD)) p.push(D.ptHint.replace(/: (\d+) Min\., ab (.*)/, ', $1 Minuten, Abfahrt um $2') + '.');
   if (D.transit?.list?.length && D.transit.list.some(x => x.del >= 3 || x.cancelled)) p.push('Bei der S-Bahn gibt es gerade Verspätungen.');
   // Termine, Abfuhr usw. aus „Dein Tag“ (ohne Doppeltes)
   const items = (D.day?.items || []).filter(it => !/^Losfahren|^Laufen|^Homeoffice/.test(it.b) && it.c !== 'var(--c-wx)').slice(0, 4);
@@ -2006,10 +2039,32 @@ $('#btnTheme').addEventListener('click', () => { const order = ['auto', 'light',
 
 /* ---------- Übersicht: „Dein Tag“ und Widgets ---------- */
 let boardT; function scheduleBoard() { clearTimeout(boardT); boardT = setTimeout(() => { try { renderDay(); renderWidgets(); } catch (e) { console.error(e); } }, 120); }
-let dayAll = false;
+let dayAll = false, weekView = null;   // null = automatisch (Sonntag ab 16 Uhr)
 $('#dayAll').addEventListener('click', () => { dayAll = !dayAll; renderDay(); });
+$('#dayTitle').addEventListener('click', () => { weekView = !isWeek(); renderDay(); });
+const isWeek = () => weekView ?? (new Date().getDay() === 0 && new Date().getHours() >= 16);
+function renderWeek() {
+  const now = new Date(), start = dayStart(now.getDay() === 0 && now.getHours() >= 12 ? addDays(now, 1) : now), dd = D.weather?.daily;
+  $('#dayTitle').innerHTML = 'Deine Woche <small>· Tag ›</small>';
+  $('#dayAll').hidden = true; $('#dayHO').hidden = true; $('#dayTodo').innerHTML = '';
+  const rows = [];
+  for (let i = 0; i < 7; i++) {
+    const d = addDays(start, i), k = ymd(d), wi = dd ? dd.time.indexOf(k) : -1, fr = freeReason(d);
+    const ev = (D.events || []).filter(e => ymd(e.start) === k && e.kind !== 'ferien' && e.kind !== 'bruecke');
+    const bits = [];
+    if (fr && fr !== 'Wochenende') bits.push(`<b>${esc(fr)}</b>`); else if (atHome(d)) bits.push('<b>Homeoffice</b>');
+    ev.filter(e => e.kind === 'muell').forEach(e => bits.push(`<span class="wkc">${esc(e.title)}</span>`));
+    ev.filter(e => e.kind !== 'muell' && e.kind !== 'feiertag').slice(0, 2).forEach(e => bits.push(`${e.allDay ? '' : hm(e.start) + ' '}${esc(e.title)}`));
+    const more = ev.filter(e => e.kind !== 'muell' && e.kind !== 'feiertag').length - 2;
+    rows.push(`<div class="wkd${!S.days.includes(d.getDay()) || fr ? ' off' : ''}"><b>${WD[d.getDay()]}</b><span>${d.getDate()}.</span></div>
+      <div class="wkw">${wi >= 0 ? `${wIcon(dd.weather_code[wi], false)}<span><b>${Math.round(dd.temperature_2m_max[wi])}°</b> ${Math.round(dd.temperature_2m_min[wi])}°</span>` : ''}</div>
+      <div class="wkt">${bits.join(' · ') || '<span class="mute">–</span>'}${more > 0 ? ` <span class="mute">+${more}</span>` : ''}</div>`);
+  }
+  $('#dayList').innerHTML = `<div class="wkv">${rows.join('')}</div>`;
+}
 const minsOf = t => typeof t === 'string' ? -1 : t.getHours() * 60 + t.getMinutes();
 function renderDay() {
+  if (isWeek()) return renderWeek();
   const now = new Date(), m = mode(), late = m === 'abend' || m === 'nacht', ref = dayStart(late ? addDays(now, 1) : now), items = [];
   const add = (t, b, s, c, big) => items.push({t, b, s: s || '', c, big});
   const todoKeys = (D.todo || []).map(x => x[0]);
@@ -2023,7 +2078,7 @@ function renderDay() {
   if (D.route?.leave && ymd(D.route.leave) === ymd(ref) && D.route.leave > new Date(now - 10 * 60e3)) {
     const b = D.route.best, inc = (D.inc || [])[0];
     const sub = inc ? `${ICAT[inc.properties.iconCategory] || 'Meldung'}${inc.properties.roadNumbers?.length ? ' ' + inc.properties.roadNumbers.join(', ') : ''}${inc.properties.from ? ' · ' + inc.properties.from : ''}` : D.route.live ? (b.delay > 60 ? `+${Math.round(b.delay / 60)} Min. Stau` : 'freie Fahrt') : 'ohne Live-Verkehr';
-    add(D.route.leave, `Losfahren · ${Math.round(b.sec / 60)} Min.`, D.route.why ? D.route.why : sub, 'var(--c-route)', true);
+    add(D.route.leave, `Losfahren · ${Math.round(b.sec / 60)} Min.`, D.ptHint || D.route.why || sub, 'var(--c-route)', true);
   }
   if (D.weather) {
     const H = hourly().filter(x => ymd(x.t) === ymd(ref) && x.t >= new Date(now - 36e5) && x.t.getHours() >= (late ? 6 : 0) && x.t.getHours() <= 21);
@@ -2044,7 +2099,7 @@ function renderDay() {
   items.sort((a, b) => rank(a.t) - rank(b.t));
   D.day = {items, late, ref};
   const shown = dayAll ? items : items.slice(0, 5);
-  $('#dayTitle').textContent = late ? 'Morgen, ' + ref.toLocaleDateString('de-DE', {weekday: 'long'}) : 'Dein Tag';
+  $('#dayTitle').innerHTML = (late ? 'Morgen, ' + ref.toLocaleDateString('de-DE', {weekday: 'long'}) : 'Dein Tag') + ' <small>· Woche ›</small>';
   $('#dayAll').hidden = items.length <= 5; $('#dayAll').textContent = dayAll ? 'weniger' : `alle ${items.length} ›`;
   $('#dayList').innerHTML = shown.length ? shown.map((it, i) => `<div class="t${it.big ? ' hot' : ''}">${typeof it.t === 'string' ? it.t : hm(it.t)}</div><div class="ax"><span class="dt${it.big ? ' big' : ''}" style="--dc:${it.c}"></span>${i < shown.length - 1 ? '<span class="ln"></span>' : ''}</div><div class="ev2"><b>${esc(it.b)}</b>${it.s ? `<span>${esc(it.s)}</span>` : ''}</div>`).join('')
     : `<div></div><div></div><div class="ev2"><b>Nichts Besonderes ${late ? 'morgen' : 'heute'}</b><span>Genieß den Tag.</span></div>`;
