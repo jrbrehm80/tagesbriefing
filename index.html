@@ -661,6 +661,12 @@ body[data-dark="1"] .primary,body[data-dark="1"] .daychips button[aria-pressed=t
         <details><summary>Wozu und wie?</summary><p>Mit Key kommt die Fahrzeit aus denselben Verkehrsdaten wie bei Google Maps; TomTom liefert weiter Karte, Unfälle und Baustellen. Die App fragt Google höchstens alle 10 Minuten und nur bei offener Seite (Obergrenze 3000 Abrufe pro Monat und Gerät) – das bleibt im kostenlosen Monatskontingent.</p>
         <p>console.cloud.google.com → Projekt anlegen → Abrechnung einrichten (nötig, auch wenn nichts anfällt) → „Routes API“ aktivieren → Anmeldedaten → API-Schlüssel. Den Schlüssel unter „Schlüssel einschränken“ auf <b>Websites</b> mit deiner GitHub-Pages-Adresse und auf die <b>Routes API</b> begrenzen. Zusätzlich unter „Kontingente“ die Anfragen pro Tag z. B. auf 150 deckeln.</p></details>
       </div>
+      <div class="grp2"><h4>Vorlesen <span class="stat" id="stTts"></span></h4>
+        <label>Stimme<select id="sTtsV"></select><small>„Google HD“ klingt am natürlichsten (Key nötig), sonst die beste Stimme des Geräts.</small></label>
+        <div class="keyrow"><input id="sTtsK" type="password" autocomplete="off" placeholder="Google Text-to-Speech API-Key"><button type="button" data-show="sTtsK">Zeigen</button></div>
+        <button type="button" class="ghost" id="ttsTest">Probe hören</button>
+        <details><summary>Google-Stimme einrichten</summary><p>Im selben Google-Cloud-Projekt „Cloud Text-to-Speech API“ aktivieren. Dann unter Anmeldedaten einen <b>neuen</b> API-Schlüssel anlegen (der Maps-Schlüssel gilt nur für Maps-APIs), auf <b>Websites</b> mit deiner Pages-Adresse und auf die <b>Cloud Text-to-Speech API</b> einschränken. Die HD-Stimmen sind bis 1 Million Zeichen im Monat kostenlos – ein Briefing hat rund 500 Zeichen.</p></details>
+      </div>
       <div class="grp2"><h4>Spritpreise – Tankerkönig <span class="stat" id="stTK"></span></h4>
         <div class="keyrow"><input id="sTK" type="password" autocomplete="off" placeholder="API-Key"><button type="button" data-show="sTK">Zeigen</button></div>
         <label>Kraftstoff<select id="sFuel"><option value="e5">Super E5</option><option value="e10">Super E10</option><option value="diesel">Diesel</option></select></label>
@@ -715,7 +721,7 @@ const DEF = {
   home: {addr: '', lat: null, lon: null},
   work: {addr: '', lat: null, lon: null},
   arrive: '08:00', switchAt: '11:30', days: [1,2,3,4,5],
-  tt: '', gk: '', tk: '', fuel: 'e5', line: '',
+  tt: '', gk: '', ttsVoice: 'auto', ttsKey: '', tk: '', fuel: 'e5', line: '',
   stA: '', dirA: '', stB: '', dirB: '', evaA: '', evaB: '',
   proxy: 'https://api.allorigins.win/raw?url=',
   feeds: `Schlagzeilen | https://www.tagesschau.de/xml/rss2/`,
@@ -1698,30 +1704,103 @@ $('#todo').addEventListener('click', e => {
 });
 
 /* ---------- Vorlesen ---------- */
+/* ---------- Vorlesen: kurz, gesprochen formuliert, mit möglichst natürlicher Stimme ---------- */
+const sayTime = d => { const h = d.getHours(), m = d.getMinutes(); return m ? `${h} Uhr ${m}` : `${h} Uhr`; };
+function spoken(t) {
+  return t.replace(/(\d{1,2}):(\d{2})( Uhr)?/g, (_, h, m) => +m ? `${+h} Uhr ${+m}` : `${+h} Uhr`)
+    .replace(/(-?\d+)\s?°/g, (_, n) => `${n === '-1' ? 'minus ein' : n.replace('-', 'minus ')} Grad`)
+    .replace(/\bMin\.?(?=\s|$|,)/g, 'Minuten').replace(/\bStd\.?/g, 'Stunden').replace(/\bca\./g, 'etwa').replace(/\bz\. ?B\./g, 'zum Beispiel')
+    .replace(/\bkm\b/g, 'Kilometer').replace(/(\d+),(\d)\s?l\b/g, '$1 Komma $2 Liter').replace(/\s*[·|]\s*/g, ', ').replace(/\s+–\s+/g, ', ').replace(/\s{2,}/g, ' ').trim();
+}
 function briefingText() {
   const now = new Date(), m = mode(), late = m === 'abend' || m === 'nacht', p = [];
-  p.push($('#greet').textContent + '.');
-  p.push('Heute ist ' + now.toLocaleDateString('de-DE', {weekday: 'long', day: 'numeric', month: 'long'}) + '.');
-  const fr = freeReason(now); if (fr && fr !== 'Wochenende') p.push(`Heute ist frei: ${fr}.`);
-  if (D.route) { const b = D.route.best;
-    p.push(`${D.route.label}: ${Math.round(b.sec / 60)} Minuten${D.route.live ? (b.delay > 60 ? `, davon ${Math.round(b.delay / 60)} Minuten Stau` : ', freie Fahrt') : ''}.`);
-    const tip = $('#cTip').textContent; if (tip) p.push(tip); }
-  if (D.weather) { const c = D.weather.current; if (!late) p.push(`Draußen sind es ${Math.round(c.temperature_2m)} Grad, gefühlt ${Math.round(c.apparent_temperature)}.`); if (D.wNote) p.push(D.wNote); }
-  (D.alerts || []).filter(a => new Date(a.expires) > now).forEach(a => p.push('Wetterwarnung: ' + titleCase(a.event_de || a.headline_de || '') + '.'));
-  const tr = $('#tList li.dep'); if (tr && /\+\d+/.test(tr.textContent)) p.push('Bei der S-Bahn gibt es Verspätungen.');
-  if (D.run) p.push(`Laufen ${runLabel(D.run.dt).replace(' · ', ' um ')}: ${Math.round(D.run.x.temp)} Grad, läuft sich wie ${D.run.runFeel}. Anziehen: ${D.run.kit.slice(0, 4).join(', ')}.`);
-  const te = $('#teV').textContent, ts = $('#teS').textContent; if (ts && ts !== 'Keine Termine') p.push(`${late ? 'Morgen' : 'Nächster Termin'}: ${ts}${te && te !== 'frei' ? ', ' + te.replace('Heute ', '') : ''}.`);
-  if (D.todo?.length) p.push('Denk an: ' + D.todo.map(x => x[1]).join('; ') + '.');
-  return p.join(' ').replace(/·/g, ',').replace(/–/g, ',').replace(/(\d+)°/g, '$1 Grad');
+  const fr = freeReason(late ? addDays(now, 1) : now);
+  p.push(`${$('#greet').textContent}.`);
+  if (late) p.push(`Hier ist dein Überblick für morgen, ${addDays(now, 1).toLocaleDateString('de-DE', {weekday: 'long'})}.`);
+  if (fr && fr !== 'Wochenende') p.push(`${late ? 'Morgen' : 'Heute'} hast du frei: ${fr}.`);
+  // Wetter in einem Satz
+  if (D.weather) {
+    const d = D.weather.daily, c = D.weather.current;
+    const note = (D.wNote || '').split(/(?<!\bca)\.(?:\s|$)/)[0];
+    if (late) p.push(note ? note.replace(/^Morgen /, 'Morgen: ') + '.' : `Morgen: ${Math.round(d.temperature_2m_min[1])} bis ${Math.round(d.temperature_2m_max[1])} Grad, ${condText(d.weather_code[1], d.temperature_2m_max[1])}.`);
+    else { p.push(`Draußen hat es ${Math.round(c.temperature_2m)} Grad${Math.abs(c.apparent_temperature - c.temperature_2m) >= 2 ? `, gefühlt ${Math.round(c.apparent_temperature)}` : ''}.`); if (note) p.push(note + '.'); }
+  }
+  (D.alerts || []).filter(a => new Date(a.expires) > now).slice(0, 1).forEach(a => p.push(`Achtung: Der Wetterdienst warnt vor ${(a.event_de || a.headline_de || 'Unwetter').replace(/^amtliche\s+(unwetter)?warnung\s+vor\s+/i, '').toLowerCase().replace(/(^|\s)(\p{L})/gu, (_, a, b) => a + b.toUpperCase())}.`));
+  // Arbeitsweg
+  if (D.route) {
+    const b = D.route.best, min = Math.round(b.sec / 60), to = D.route.dir === 'home' ? 'nach Hause' : 'zur Arbeit';
+    const extra = D.route.live ? (b.delay > 600 ? `, wegen Stau etwa ${Math.round(b.delay / 60)} Minuten länger als sonst` : b.delay > 120 ? `, ein paar Minuten länger als sonst` : `, die Straßen sind frei`) : '';
+    p.push(`${to[0].toUpperCase() + to.slice(1)} brauchst du ${late ? 'morgen etwa' : 'gerade'} ${min} Minuten${extra}.`);
+    if (D.route.leave && D.route.leave > now) p.push(`Fahr spätestens um ${sayTime(D.route.leave)} los.`);
+  }
+  if (D.transit?.list?.length && D.transit.list.some(x => x.del >= 3 || x.cancelled)) p.push('Bei der S-Bahn gibt es gerade Verspätungen.');
+  // Termine, Abfuhr usw. aus „Dein Tag“ (ohne Doppeltes)
+  const items = (D.day?.items || []).filter(it => !/^Losfahren|^Laufen/.test(it.b) && it.c !== 'var(--c-wx)').slice(0, 4);
+  const now1 = items.filter(it => typeof it.t === 'string').map(it => it.b.replace(/^Heute Abfuhr: (.*)/, 'heute Abfuhr, $1'));
+  if (now1.length) p.push(`Nicht vergessen: ${now1.length > 1 ? now1.slice(0, -1).join(', ') + ' und ' + now1.at(-1) : now1[0]}.`);
+  items.filter(it => typeof it.t !== 'string').forEach(it => p.push(`Um ${sayTime(it.t)}: ${it.b}.`));
+  if (D.run && ymd(D.run.dt) === ymd(late ? addDays(now, 1) : now) && D.run.dt > now) {
+    const k = D.run.kit.slice(0, 3);
+    p.push(`Zum Laufen um ${sayTime(D.run.dt)} fühlt es sich an wie ${D.run.runFeel} Grad. Am besten: ${(k.length > 1 ? k.slice(0, -1).join(', ') + ' und ' + k.at(-1) : k[0]).replace(/\b([A-ZÄÖÜ][a-zäöüß]+e[nrs]?)\s(?=[A-ZÄÖÜ])/g, (w, a) => a.toLowerCase() + ' ')}.`);
+  }
+  p.push(late ? 'Gute Nacht!' : m === 'morgen' ? 'Einen guten Tag!' : 'Das war\'s.');
+  return spoken(p.join(' '));
+}
+// beste Gerätestimme: natürliche/neurale Stimmen zuerst
+function deVoices() { return (window.speechSynthesis?.getVoices() || []).filter(v => /^de/i.test(v.lang)); }
+function voiceScore(v) { const n = v.name; return (/Natural|Neural|Online/i.test(n) ? 40 : 0) + (/Premium|Enhanced|Verbessert/i.test(n) ? 30 : 0) + (/Google/i.test(n) ? 15 : 0) + (/Seraphina|Katja|Amala|Conrad|Florian|Anna|Petra|Helena/i.test(n) ? 10 : 0) + (/de-DE/i.test(v.lang) ? 5 : 0) + (v.localService ? 0 : 3); }
+function bestVoice() { const vs = deVoices(); if (S.ttsVoice && !/^(auto|cloud:)/.test(S.ttsVoice)) { const v = vs.find(v => v.name === S.ttsVoice); if (v) return v; } return vs.sort((a, b) => voiceScore(b) - voiceScore(a))[0]; }
+const CLOUD_VOICES = [['Aoede', 'weiblich, warm'], ['Kore', 'weiblich, klar'], ['Leda', 'weiblich, ruhig'], ['Charon', 'männlich, ruhig'], ['Puck', 'männlich, lebhaft'], ['Fenrir', 'männlich, tief']];
+function fillVoices() {
+  const sel = $('#sTtsV'); if (!sel) return;
+  const cur = sel.value || S.ttsVoice, best = bestVoice();
+  sel.innerHTML = `<option value="auto">Automatisch – ${esc(best ? best.name : 'Gerätestimme')}</option>` +
+    `<optgroup label="Google HD (Key nötig)">${CLOUD_VOICES.map(([n, d]) => `<option value="cloud:${n}">${n} – ${d}</option>`).join('')}</optgroup>` +
+    `<optgroup label="Stimmen dieses Geräts">${deVoices().sort((a, b) => voiceScore(b) - voiceScore(a)).map(v => `<option value="${esc(v.name)}">${esc(v.name)}</option>`).join('')}</optgroup>`;
+  sel.value = [...sel.options].some(o => o.value === cur) ? cur : 'auto';
+}
+window.speechSynthesis?.addEventListener?.('voiceschanged', fillVoices);
+let ttsAudio = null, ttsCache = new Map();
+function ttsStop() { window.speechSynthesis?.cancel(); if (ttsAudio) { ttsAudio.pause(); ttsAudio = null; } speakIcon('speak'); }
+const speakIcon = n => $('#btnSpeak use').setAttribute('href', '#i-' + n);
+async function cloudSpeak(text, voice, key) {
+  let url = ttsCache.get(voice + text);
+  if (!url) {
+    const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize', {method: 'POST', referrerPolicy: 'no-referrer-when-downgrade',
+      headers: {'Content-Type': 'application/json', 'X-Goog-Api-Key': key},
+      body: JSON.stringify({input: {text}, voice: {languageCode: 'de-DE', name: `de-DE-Chirp3-HD-${voice}`}, audioConfig: {audioEncoding: 'MP3'}})});
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.audioContent) throw new Error(j.error?.status || 'HTTP ' + r.status);
+    url = 'data:audio/mp3;base64,' + j.audioContent; ttsCache.set(voice + text, url);
+  }
+  ttsAudio = new Audio(url); ttsAudio.onended = ttsAudio.onerror = () => { ttsAudio = null; speakIcon('speak'); };
+  await ttsAudio.play();
+}
+function deviceSpeak(text) {
+  const ss = window.speechSynthesis, v = bestVoice();
+  // Satz für Satz sprechen: flüssiger, und Chrome bricht lange Texte sonst ab
+  const parts = text.match(/[^.!?]+[.!?]+|\S[^.!?]*$/g) || [text];
+  parts.forEach((t, i) => { const u = new SpeechSynthesisUtterance(t.trim()); u.lang = 'de-DE'; u.rate = 1; u.pitch = 1; if (v) u.voice = v;
+    if (i === parts.length - 1) u.onend = () => speakIcon('speak'); u.onerror = () => speakIcon('speak'); ss.speak(u); });
+}
+async function speak(text) {
+  const vSel = S.ttsVoice || 'auto', key = S.ttsKey || '';
+  speakIcon('stop');
+  if (key && (vSel.startsWith('cloud:') || vSel === 'auto')) {
+    try { await cloudSpeak(text, vSel.startsWith('cloud:') ? vSel.slice(6) : 'Aoede', key); return; }
+    catch (e) { $('#alertline').textContent = `Google-Stimme nicht verfügbar (${e.message}) – Gerätestimme.`; }
+  }
+  if (!window.speechSynthesis) { speakIcon('speak'); $('#alertline').textContent = 'Vorlesen wird von diesem Browser nicht unterstützt.'; return; }
+  deviceSpeak(text);
 }
 $('#btnSpeak').addEventListener('click', () => {
-  const ss = window.speechSynthesis, b = $('#btnSpeak');
-  if (!ss) { $('#alertline').textContent = 'Vorlesen wird von diesem Browser nicht unterstützt.'; return; }
-  if (ss.speaking) { ss.cancel(); return; }
-  const u = new SpeechSynthesisUtterance(briefingText()); u.lang = 'de-DE'; u.rate = 1.02;
-  const v = ss.getVoices().find(v => v.lang?.startsWith('de')); if (v) u.voice = v;
-  const icon = n => b.querySelector('use').setAttribute('href', '#i-' + n);
-  u.onend = u.onerror = () => icon('speak'); icon('stop'); ss.speak(u);
+  if (window.speechSynthesis?.speaking || ttsAudio) { ttsStop(); return; }
+  speak(briefingText());
+});
+$('#ttsTest').addEventListener('click', () => {
+  ttsStop();
+  const keep = [S.ttsVoice, S.ttsKey]; S.ttsVoice = $('#sTtsV').value; S.ttsKey = $('#sTtsK').value.trim();
+  speak('Guten Morgen. Bis zur Arbeit brauchst du gerade 24 Minuten, die Straßen sind frei. Draußen hat es 3 Grad.').finally(() => { [S.ttsVoice, S.ttsKey] = keep; });
 });
 
 /* ---------- Ablauf: lädt nur, solange die Seite sichtbar ist ---------- */
@@ -1820,8 +1899,9 @@ $('#nTabs').addEventListener('click', e => { const b = e.target.closest('button'
 $('#nMore').addEventListener('click', e => { if (e.target.id === 'nMoreBtn') { nAll = true; renderNews(); } });
 $('#btnRefresh').addEventListener('click', () => { incAt = 0; tick(true); });
 
-const F = {sHome: 'home', sWork: 'work', sArrive: 'arrive', sSwitch: 'switchAt', sTT: 'tt', sGK: 'gk', sTK: 'tk', sFuel: 'fuel', sLine: 'line', sStA: 'stA', sDirA: 'dirA', sStB: 'stB', sDirB: 'dirB', sEvaA: 'evaA', sEvaB: 'evaB', sProxy: 'proxy', sRunM: 'runM', sRunE: 'runE', sRunS: 'runS', sFeeds: 'feeds', sNewsAge: 'newsAge', sIcs: 'ics', sBday: 'bday', sUrlaub: 'urlaub', sEvt: 'evt', sSyncKey: 'syncKey'};
+const F = {sHome: 'home', sWork: 'work', sArrive: 'arrive', sSwitch: 'switchAt', sTT: 'tt', sGK: 'gk', sTtsV: 'ttsVoice', sTtsK: 'ttsKey', sTK: 'tk', sFuel: 'fuel', sLine: 'line', sStA: 'stA', sDirA: 'dirA', sStB: 'stB', sDirB: 'dirB', sEvaA: 'evaA', sEvaB: 'evaB', sProxy: 'proxy', sRunM: 'runM', sRunE: 'runE', sRunS: 'runS', sFeeds: 'feeds', sNewsAge: 'newsAge', sIcs: 'ics', sBday: 'bday', sUrlaub: 'urlaub', sEvt: 'evt', sSyncKey: 'syncKey'};
 function fillForm() {
+  fillVoices();
   for (const [id, k] of Object.entries(F)) $('#' + id).value = typeof S[k] === 'object' ? S[k].addr : S[k];
   $('#sDays').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', S.days.includes(+b.dataset.d)));
   keyStatus();
@@ -1836,6 +1916,7 @@ function showSp(id) {
 function keyStatus() {
   const st = (id, ok, okT, noT) => { const el = $(id); el.textContent = ok ? okT : noT; el.className = 'stat ' + (ok ? 'b-ok' : 'b-warn'); };
   st('#stTT', $('#sTT').value.trim(), 'eingetragen', 'fehlt');
+  st('#stTts', $('#sTtsK').value.trim(), 'Google HD', 'Gerätestimme');
   st('#stG', $('#sGK').value.trim(), `aktiv · ${gBudget()} Abrufe diesen Monat`, 'aus');
   st('#stTK', $('#sTK').value.trim(), 'eingetragen', 'fehlt');
   const px = $('#sProxy').value.trim();
@@ -1924,6 +2005,7 @@ function renderDay() {
   });
   const rank = t => t === 'jetzt' ? -3 : t === 'heute' ? -2 : t === 'ganztags' ? -1 : minsOf(t);
   items.sort((a, b) => rank(a.t) - rank(b.t));
+  D.day = {items, late, ref};
   const shown = dayAll ? items : items.slice(0, 5);
   $('#dayTitle').textContent = late ? 'Morgen, ' + ref.toLocaleDateString('de-DE', {weekday: 'long'}) : 'Dein Tag';
   $('#dayAll').hidden = items.length <= 5; $('#dayAll').textContent = dayAll ? 'weniger' : `alle ${items.length} ›`;
