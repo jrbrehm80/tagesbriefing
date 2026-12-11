@@ -26,7 +26,7 @@ body[data-mode=tag]{--s1:#4fa3ff;--s2:#1250c4;--accL:#1557d6;--accD:#72aeff}
 body[data-mode=nachmittag]{--s1:#f3b847;--s2:#c8622a;--accL:#b0561b;--accD:#f2ae55}
 body[data-mode=abend]{--s1:#e3607f;--s2:#38296f;--accL:#b83a63;--accD:#f490aa}
 body[data-mode=nacht]{--s1:#1d2c5e;--s2:#060914;--accL:#2f55c7;--accD:#8fb0ff}
-body,body[data-dark="0"]{--bg:#f2efeb;--card:#fff;--soft:#f5f1ec;--ink:#1d1a22;--mute:#6b6570;--line:#e9e2da;--acc:var(--accL);color-scheme:light;
+body,body[data-dark="0"]{--bg:#f2efeb;--card:#fff;--soft:#f0eae2;--ink:#1d1a22;--mute:#6b6570;--line:#e9e2da;--acc:var(--accL);color-scheme:light;
   --c-route:#2f5bd3;--c-wx:#c2581a;--c-fuel:#23804e;--c-run:#7044c6;--c-cal:#b4305f;--c-news:#556070}
 body[data-dark="1"]{--bg:#0c1017;--card:#151b26;--soft:#1c2433;--ink:#e9eef6;--mute:#97a3b6;--line:#243045;--acc:var(--accD);color-scheme:dark;
   --c-route:#8fb0ff;--c-wx:#ffb066;--c-fuel:#6fe0a5;--c-run:#b9a2ff;--c-cal:#ff8fb4;--c-news:#a9b3c3}
@@ -302,13 +302,14 @@ body[data-dark="1"] .w{background:color-mix(in srgb,var(--wc) 13%,#0f141d);box-s
 .w .news1{display:block;font-size:16px;font-weight:600;line-height:1.35;margin-top:8px}
 .w .news2{display:block;font-size:14px;color:var(--mute);line-height:1.4;margin-top:6px}
 #store{display:none}
-dialog#sheet{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(1180px,94vw);max-height:92vh;border-radius:24px;overflow:hidden}
+dialog#sheet{border:0;padding:0;background:var(--card);color:var(--ink);width:min(1180px,94vw);max-height:92vh;border-radius:24px;overflow:hidden}
 dialog#sheet[open]{display:flex;flex-direction:column}
 dialog#sheet::backdrop{background:rgba(5,10,20,.55);backdrop-filter:blur(3px)}
 .shd{position:absolute;top:14px;right:14px;z-index:2}
 dialog#sheet{position:fixed}
 #sheet .card>.chead>h2{padding-right:52px}
 #sheetBody{overflow-y:auto;padding:0 6px 10px}
+dialog button:focus:not(:focus-visible){outline:none;box-shadow:none}
 #sheet .card{box-shadow:none!important;background:transparent}
 #sheet .morebtn,#sheet .chev{display:none!important}
 #sheet .tog{pointer-events:none}
@@ -2332,7 +2333,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-11.5';
+const APP_VERSION = '2026-12-11.6';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
