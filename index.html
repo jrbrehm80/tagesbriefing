@@ -1774,7 +1774,7 @@ function fuelTip(best) {
   const time = mins < 12 * 60 ? 'Gute Tankzeit: Vor 12 Uhr ist Sprit meist am günstigsten.' : mins < 17 * 60 + 30 ? 'Gerade eher teuer: Um 12 Uhr steigen die Preise, ab etwa 17:30 Uhr wird es wieder günstiger.' : 'Okay: Abends liegt der Preis meist unter dem Tagesschnitt – am günstigsten ist es morgen Vormittag.';
   const trend = diff == null ? ' Dein Preisverlauf wird gerade aufgebaut.' : diff <= -3 ? ` ${-diff} Cent unter deinem Schnitt der letzten Tage – tanken lohnt sich.` : diff >= 3 ? ` ${diff} Cent über deinem Schnitt – wenn möglich warten.` : ' Preis liegt im üblichen Rahmen.';
   el.textContent = time + trend;
-  return {good: (diff != null && diff <= -3) && (mins < 12 * 60 || mins >= 17 * 60 + 30), diff};
+  return {good: (diff != null && diff <= -3) && (mins < 12 * 60 || mins >= 17 * 60 + 30), diff, avg};
 }
 async function loadFuel() {
   $('#fErr').textContent = '';
@@ -1783,10 +1783,15 @@ async function loadFuel() {
   try {
     await geocode(S.work);
     const places = commuteDir() === 'home' ? [['Nahe Arbeit', S.work], ['Nahe Zuhause', S.home]] : [['Nahe Zuhause', S.home], ['Nahe Arbeit', S.work]];
+    // Unterwegs: zusätzlich Tankstellen am aktuellen Standort (nur wenn weit genug von Zuhause und Arbeit)
+    D.fuelHere = null;
+    if (S.wxLoc !== 'home') { const p = await wxPos(), far = q => q.lat == null || Math.hypot((p.lat - q.lat) * 111, (p.lon - q.lon) * 73) > 2;
+      if (p && far(S.home) && far(S.work)) places.unshift(['Hier', {lat: +p.lat.toFixed(3), lon: +p.lon.toFixed(3)}]); }
     const res = await Promise.all(places.map(([n, p]) => getJSON(`https://creativecommons.tankerkoenig.de/json/list.php?lat=${p.lat}&lng=${p.lon}&rad=${+S.fuelRad || 3}&sort=${S.fuelSort === 'dist' ? 'dist' : 'price'}&type=${S.fuel}&apikey=${encodeURIComponent(S.tk)}`).then(j => [n, j])));
-    const best = res.flatMap(([, j]) => (j.stations || []).filter(s => s.isOpen && s.price)).sort((a, b) => a.price - b.price)[0];
+    const best = res.filter(([n]) => n !== 'Hier').flatMap(([, j]) => (j.stations || []).filter(s => s.isOpen && s.price)).sort((a, b) => a.price - b.price)[0];
     peek('fuel', best ? `${best.price.toFixed(2).replace('.', ',')} € · ${best.brand || best.name}, ${best.place}` : 'Keine offene Tankstelle');
     D.fuelBest = best; D.fuelTip = fuelTip(best); buildChecklist();
+    const here = res.find(([n]) => n === 'Hier'); D.fuelHere = here ? (here[1].stations || []).filter(s => s.isOpen && s.price).sort((a, b) => a.price - b.price)[0] || null : null;
     $('#fList').innerHTML = res.map(([n, j]) => `<div class="grp">${n}</div><ul class="list">${(j.stations || []).filter(s => s.isOpen && s.price).slice(0, 3).map(s =>
       `<li class="row"><span>${esc(s.brand || s.name)}<br><span class="small mute">${esc(s.street)} ${esc(s.houseNumber || '')}, ${esc(s.place)} · ${esc(String(s.dist).replace('.', ','))} km</span></span><strong class="nowrap">${s.price.toFixed(2).replace('.', ',')} €</strong></li>`).join('') || '<li class="mute">Keine geöffnete Tankstelle gefunden.</li>'}</ul>`).join('');
   } catch (e) { fail('#fErr', 'Spritpreise', e); }
@@ -2283,7 +2288,8 @@ function renderWidgets() {
     w('wx', 'weather', '', 'wx', late ? `<span class="lb">${ico('cloud')}Wetter morgen</span><span class="wxi">${wIcon(d.weather_code[1], false)}</span><span class="big">${Math.round(d.temperature_2m_max[1])}°<small> / ${Math.round(d.temperature_2m_min[1])}°</small></span><span class="sm">${esc(condText(d.weather_code[1], d.temperature_2m_max[1]))}${uvSep(d.uv_index_max?.[1])}</span>${spark(hourly().filter(x => ymd(x.t) === ymd(addDays(now, 1))).map(x => x.temp))}`
       : `<span class="lb">${ico('cloud')}${D.wxPlace?.name && D.wxPlace.name !== 'Zuhause' ? esc(D.wxPlace.name) : 'Wetter'}</span><span class="wxi">${wIcon(c.weather_code, !c.is_day)}</span><span class="big">${Math.round(c.temperature_2m)}°</span><span class="sm">gefühlt ${Math.round(c.apparent_temperature)}°${uvSep(uvNow())}</span>${spark(H.map(x => x.temp))}<span class="sm clamp2" style="color:var(--wc);font-weight:600">${esc(short)}</span>`, late ? 1 : 2); }
   // Sprit
-  w('fuel', 'fuel', '', 'fuel', S.tk ? (D.fuelBest ? `<span class="lb">${ico('fuel')}Sprit ${({e5: 'E5', e10: 'E10', diesel: 'Diesel'})[S.fuel]}</span><span class="mid">${D.fuelBest.price.toFixed(2).replace('.', ',')} €</span><span class="sm">${D.fuelTip?.diff == null ? 'Verlauf wird aufgebaut' : D.fuelTip.diff <= -3 ? 'günstig' : D.fuelTip.diff >= 3 ? 'teuer' : 'üblich'} · ${esc(D.fuelBest.brand || D.fuelBest.name)}</span>${gauge(D.fuelTip?.diff)}` : `<span class="lb">${ico('fuel')}Sprit</span><span class="mid">…</span><span class="sm">wird geladen</span>`)
+  const FB = D.fuelHere || D.fuelBest, fk = ({e5: 'E5', e10: 'E10', diesel: 'Diesel'})[S.fuel], ftip = D.fuelHere ? {diff: D.fuelTip?.avg != null ? Math.round((D.fuelHere.price - D.fuelTip.avg) * 100) : null} : D.fuelTip;
+  w('fuel', 'fuel', '', 'fuel', S.tk ? (FB ? `<span class="lb">${ico('fuel')}${D.fuelHere ? 'Sprit hier' : 'Sprit'} ${fk}</span><span class="mid">${FB.price.toFixed(2).replace('.', ',')} €</span><span class="sm">${esc(FB.brand || FB.name)}, ${esc(FB.place || '')}${FB.dist != null ? ` · ${String(FB.dist).replace('.', ',')} km` : ''}</span><span class="sm">${ftip?.diff == null ? 'Verlauf wird aufgebaut' : ftip.diff <= -3 ? 'günstig' : ftip.diff >= 3 ? 'teuer' : 'üblich'}</span>${gauge(ftip?.diff)}` : `<span class="lb">${ico('fuel')}Sprit</span><span class="mid">…</span><span class="sm">wird geladen</span>`)
     : `<span class="lb">${ico('fuel')}Sprit</span><span class="mid">–</span><span class="sm">Tankerkönig-Key fehlt</span>`, 4);
   // S-Bahn als Abfahrtstafel
   if (D.transit && !homeDay) { const T = D.transit, rows = T.list.slice(0, 3);
@@ -2321,7 +2327,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-11.2';
+const APP_VERSION = '2026-12-11.3';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
