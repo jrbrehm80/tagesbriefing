@@ -1785,13 +1785,18 @@ async function loadFuel() {
     const places = commuteDir() === 'home' ? [['Nahe Arbeit', S.work], ['Nahe Zuhause', S.home]] : [['Nahe Zuhause', S.home], ['Nahe Arbeit', S.work]];
     // Unterwegs: zusätzlich Tankstellen am aktuellen Standort (nur wenn weit genug von Zuhause und Arbeit)
     D.fuelHere = null;
-    if (S.wxLoc !== 'home') { const p = await wxPos(), far = q => q.lat == null || Math.hypot((p.lat - q.lat) * 111, (p.lon - q.lon) * 73) > 2;
-      if (p && far(S.home) && far(S.work)) places.unshift(['Hier', {lat: +p.lat.toFixed(3), lon: +p.lon.toFixed(3)}]); }
+    // Welche Gruppe zeigt die Kachel? Die am aktuellen Standort – ohne Standort: zuhause, nachmittags an Arbeitstagen die Arbeit
+    let near = commuteDir() === 'home' ? 'Nahe Arbeit' : 'Nahe Zuhause';
+    if (S.wxLoc !== 'home') { const p = await wxPos(), km = q => q.lat == null ? 1e9 : Math.hypot((p.lat - q.lat) * 111, (p.lon - q.lon) * 73);
+      if (p) { const dh = km(S.home), dw = km(S.work);
+        if (dh > 2 && dw > 2) { places.unshift(['Hier', {lat: +p.lat.toFixed(3), lon: +p.lon.toFixed(3)}]); near = 'Hier'; }
+        else near = dh <= dw ? 'Nahe Zuhause' : 'Nahe Arbeit'; } }
     const res = await Promise.all(places.map(([n, p]) => getJSON(`https://creativecommons.tankerkoenig.de/json/list.php?lat=${p.lat}&lng=${p.lon}&rad=${+S.fuelRad || 3}&sort=${S.fuelSort === 'dist' ? 'dist' : 'price'}&type=${S.fuel}&apikey=${encodeURIComponent(S.tk)}`).then(j => [n, j])));
     const best = res.filter(([n]) => n !== 'Hier').flatMap(([, j]) => (j.stations || []).filter(s => s.isOpen && s.price)).sort((a, b) => a.price - b.price)[0];
     peek('fuel', best ? `${best.price.toFixed(2).replace('.', ',')} € · ${best.brand || best.name}, ${best.place}` : 'Keine offene Tankstelle');
     D.fuelBest = best; D.fuelTip = fuelTip(best); buildChecklist();
-    const here = res.find(([n]) => n === 'Hier'); D.fuelHere = here ? (here[1].stations || []).filter(s => s.isOpen && s.price).sort((a, b) => a.price - b.price)[0] || null : null;
+    const grp = res.find(([n]) => n === near); D.fuelNear = near;
+    D.fuelHere = grp ? (grp[1].stations || []).filter(s => s.isOpen && s.price).sort((a, b) => S.fuelSort === 'dist' ? a.dist - b.dist : a.price - b.price)[0] || null : null;
     $('#fList').innerHTML = res.map(([n, j]) => `<div class="grp">${n}</div><ul class="list">${(j.stations || []).filter(s => s.isOpen && s.price).slice(0, 3).map(s =>
       `<li class="row"><span>${esc(s.brand || s.name)}<br><span class="small mute">${esc(s.street)} ${esc(s.houseNumber || '')}, ${esc(s.place)} · ${esc(String(s.dist).replace('.', ','))} km</span></span><strong class="nowrap">${s.price.toFixed(2).replace('.', ',')} €</strong></li>`).join('') || '<li class="mute">Keine geöffnete Tankstelle gefunden.</li>'}</ul>`).join('');
   } catch (e) { fail('#fErr', 'Spritpreise', e); }
@@ -2289,7 +2294,7 @@ function renderWidgets() {
       : `<span class="lb">${ico('cloud')}${D.wxPlace?.name && D.wxPlace.name !== 'Zuhause' ? esc(D.wxPlace.name) : 'Wetter'}</span><span class="wxi">${wIcon(c.weather_code, !c.is_day)}</span><span class="big">${Math.round(c.temperature_2m)}°</span><span class="sm">gefühlt ${Math.round(c.apparent_temperature)}°${uvSep(uvNow())}</span>${spark(H.map(x => x.temp))}<span class="sm clamp2" style="color:var(--wc);font-weight:600">${esc(short)}</span>`, late ? 1 : 2); }
   // Sprit
   const FB = D.fuelHere || D.fuelBest, fk = ({e5: 'E5', e10: 'E10', diesel: 'Diesel'})[S.fuel], ftip = D.fuelHere ? {diff: D.fuelTip?.avg != null ? Math.round((D.fuelHere.price - D.fuelTip.avg) * 100) : null} : D.fuelTip;
-  w('fuel', 'fuel', '', 'fuel', S.tk ? (FB ? `<span class="lb">${ico('fuel')}${D.fuelHere ? 'Sprit hier' : 'Sprit'} ${fk}</span><span class="mid">${FB.price.toFixed(2).replace('.', ',')} €</span><span class="sm">${esc(FB.brand || FB.name)}, ${esc(FB.place || '')}${FB.dist != null ? ` <span class="nowrap">· ${String(FB.dist).replace('.', ',')} km</span>` : ''}</span><span class="sm">${ftip?.diff == null ? 'Verlauf wird aufgebaut' : ftip.diff <= -3 ? 'günstig' : ftip.diff >= 3 ? 'teuer' : 'üblich'}</span>${gauge(ftip?.diff)}` : `<span class="lb">${ico('fuel')}Sprit</span><span class="mid">…</span><span class="sm">wird geladen</span>`)
+  w('fuel', 'fuel', '', 'fuel', S.tk ? (FB ? `<span class="lb">${ico('fuel')}Sprit ${fk}${D.fuelHere ? ` · ${({'Hier': 'hier', 'Nahe Zuhause': 'Zuhause', 'Nahe Arbeit': 'Arbeit'})[D.fuelNear] || ''}` : ''}</span><span class="mid">${FB.price.toFixed(2).replace('.', ',')} €</span><span class="sm">${esc(FB.brand || FB.name)}, ${esc(FB.place || '')}${FB.dist != null ? ` <span class="nowrap">· ${String(FB.dist).replace('.', ',')} km</span>` : ''}</span><span class="sm">${ftip?.diff == null ? 'Verlauf wird aufgebaut' : ftip.diff <= -3 ? 'günstig' : ftip.diff >= 3 ? 'teuer' : 'üblich'}</span>${gauge(ftip?.diff)}` : `<span class="lb">${ico('fuel')}Sprit</span><span class="mid">…</span><span class="sm">wird geladen</span>`)
     : `<span class="lb">${ico('fuel')}Sprit</span><span class="mid">–</span><span class="sm">Tankerkönig-Key fehlt</span>`, 4);
   // S-Bahn als Abfahrtstafel
   if (D.transit && !homeDay) { const T = D.transit, rows = T.list.slice(0, 3);
@@ -2327,7 +2332,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-11.4';
+const APP_VERSION = '2026-12-11.5';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
