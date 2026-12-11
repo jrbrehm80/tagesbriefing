@@ -696,6 +696,8 @@ body[data-dark="1"] .primary,body[data-dark="1"] .daychips button[aria-pressed=t
       <div class="grp2"><h4>Spritpreise – Tankerkönig <span class="stat" id="stTK"></span></h4>
         <div class="keyrow"><input id="sTK" type="password" autocomplete="off" placeholder="API-Key"><button type="button" data-show="sTK">Zeigen</button></div>
         <label>Kraftstoff<select id="sFuel"><option value="e5">Super E5</option><option value="e10">Super E10</option><option value="diesel">Diesel</option></select></label>
+        <label>Umkreis<select id="sFuelRad"><option value="1.5">1,5 km</option><option value="2">2 km</option><option value="3">3 km</option><option value="5">5 km</option><option value="10">10 km</option></select><small>um Wohnort und Arbeitsort – für genaue Entfernungen den Wohnort mit Straße eintragen</small></label>
+        <label>Sortierung<select id="sFuelSort"><option value="price">günstigste zuerst</option><option value="dist">nächste zuerst</option></select></label>
         <details><summary>So bekommst du den Key</summary><p>Kostenlos auf creativecommons.tankerkoenig.de registrieren, der Key kommt per E-Mail.</p></details>
       </div>
       <div class="grp2"><h4>CORS-Proxy <span class="stat" id="stPX"></span></h4>
@@ -755,7 +757,7 @@ const DEF = {
   home: {addr: '', lat: null, lon: null},
   work: {addr: '', lat: null, lon: null},
   arrive: '08:00', switchAt: '11:30', days: [1,2,3,4,5],
-  tt: '', gk: '', ttsVoice: 'auto', ttsKey: '', workCal: '', hoDays: [], ptFrom: '', ptFromWalk: '', ptTo: '', ptToWalk: '', push: {on: false, leave: true, jam: true, warn: true, lead: 15}, tk: '', fuel: 'e5', line: '',
+  tt: '', gk: '', ttsVoice: 'auto', ttsKey: '', workCal: '', hoDays: [], fuelRad: '3', fuelSort: 'price', ptFrom: '', ptFromWalk: '', ptTo: '', ptToWalk: '', push: {on: false, leave: true, jam: true, warn: true, lead: 15}, tk: '', fuel: 'e5', line: '',
   stA: '', dirA: '', stB: '', dirB: '', evaA: '', evaB: '',
   proxy: 'https://api.allorigins.win/raw?url=',
   feeds: `Schlagzeilen | https://www.tagesschau.de/xml/rss2/`,
@@ -1749,7 +1751,7 @@ async function loadFuel() {
   try {
     await geocode(S.work);
     const places = commuteDir() === 'home' ? [['Nahe Arbeit', S.work], ['Nahe Zuhause', S.home]] : [['Nahe Zuhause', S.home], ['Nahe Arbeit', S.work]];
-    const res = await Promise.all(places.map(([n, p]) => getJSON(`https://creativecommons.tankerkoenig.de/json/list.php?lat=${p.lat}&lng=${p.lon}&rad=5&sort=price&type=${S.fuel}&apikey=${encodeURIComponent(S.tk)}`).then(j => [n, j])));
+    const res = await Promise.all(places.map(([n, p]) => getJSON(`https://creativecommons.tankerkoenig.de/json/list.php?lat=${p.lat}&lng=${p.lon}&rad=${+S.fuelRad || 3}&sort=${S.fuelSort === 'dist' ? 'dist' : 'price'}&type=${S.fuel}&apikey=${encodeURIComponent(S.tk)}`).then(j => [n, j])));
     const best = res.flatMap(([, j]) => (j.stations || []).filter(s => s.isOpen && s.price)).sort((a, b) => a.price - b.price)[0];
     peek('fuel', best ? `${best.price.toFixed(2).replace('.', ',')} € · ${best.brand || best.name}, ${best.place}` : 'Keine offene Tankstelle');
     D.fuelBest = best; D.fuelTip = fuelTip(best); buildChecklist();
@@ -1996,7 +1998,7 @@ $('#nTabs').addEventListener('click', e => { const b = e.target.closest('button'
 $('#nMore').addEventListener('click', e => { if (e.target.id === 'nMoreBtn') { nAll = true; renderNews(); } });
 $('#btnRefresh').addEventListener('click', () => { incAt = 0; tick(true); });
 
-const F = {sHome: 'home', sWork: 'work', sArrive: 'arrive', sSwitch: 'switchAt', sWorkCal: 'workCal', sTT: 'tt', sGK: 'gk', sTtsV: 'ttsVoice', sTtsK: 'ttsKey', sTK: 'tk', sFuel: 'fuel', sLine: 'line', sStA: 'stA', sDirA: 'dirA', sStB: 'stB', sDirB: 'dirB', sEvaA: 'evaA', sEvaB: 'evaB', sPtFrom: 'ptFrom', sPtFromWalk: 'ptFromWalk', sPtTo: 'ptTo', sPtToWalk: 'ptToWalk', sProxy: 'proxy', sRunM: 'runM', sRunE: 'runE', sRunS: 'runS', sFeeds: 'feeds', sNewsAge: 'newsAge', sIcs: 'ics', sBday: 'bday', sUrlaub: 'urlaub', sEvt: 'evt', sSyncKey: 'syncKey'};
+const F = {sHome: 'home', sWork: 'work', sArrive: 'arrive', sSwitch: 'switchAt', sWorkCal: 'workCal', sTT: 'tt', sGK: 'gk', sTtsV: 'ttsVoice', sTtsK: 'ttsKey', sTK: 'tk', sFuel: 'fuel', sFuelRad: 'fuelRad', sFuelSort: 'fuelSort', sLine: 'line', sStA: 'stA', sDirA: 'dirA', sStB: 'stB', sDirB: 'dirB', sEvaA: 'evaA', sEvaB: 'evaB', sPtFrom: 'ptFrom', sPtFromWalk: 'ptFromWalk', sPtTo: 'ptTo', sPtToWalk: 'ptToWalk', sProxy: 'proxy', sRunM: 'runM', sRunE: 'runE', sRunS: 'runS', sFeeds: 'feeds', sNewsAge: 'newsAge', sIcs: 'ics', sBday: 'bday', sUrlaub: 'urlaub', sEvt: 'evt', sSyncKey: 'syncKey'};
 const pushDef = () => Object.assign({on: false, leave: true, jam: true, warn: true, lead: 15}, S.push || {});
 function fillForm() {
   fillVoices();
@@ -2287,7 +2289,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-10.6';
+const APP_VERSION = '2026-12-11.1';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
