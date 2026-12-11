@@ -609,6 +609,9 @@ body[data-dark="1"] .primary,body[data-dark="1"] .daychips button[aria-pressed=t
         <div><label style="margin-bottom:8px">Arbeitstage</label>
           <div class="daychips" id="sDays"><button type="button" data-d="1" aria-pressed="false">Mo</button><button type="button" data-d="2" aria-pressed="false">Di</button><button type="button" data-d="3" aria-pressed="false">Mi</button><button type="button" data-d="4" aria-pressed="false">Do</button><button type="button" data-d="5" aria-pressed="false">Fr</button><button type="button" data-d="6" aria-pressed="false">Sa</button><button type="button" data-d="0" aria-pressed="false">So</button></div></div>
       </div>
+      <div class="grp2"><h4>Wetter</h4>
+        <label>Wetter für<select id="sWxLoc"><option value="gps">aktuellen Standort des Geräts</option><option value="home">Wohnort</option></select><small>Der Standort wird auf ca. 1 km gerundet und nur für Wetter und Ortsnamen abgefragt. Ohne Freigabe gilt der Wohnort.</small></label>
+      </div>
       <div class="grp2"><h4>Urlaub &amp; freie Tage</h4>
         <label>Urlaub<textarea id="sUrlaub" rows="3" placeholder="23.12.2026 - 06.01.2027&#10;14.05.2027"></textarea><small>je Zeile ein Datum oder Zeitraum – Feiertage in Bayern erkennt das Briefing selbst</small></label>
       </div>
@@ -757,7 +760,7 @@ const DEF = {
   home: {addr: '', lat: null, lon: null},
   work: {addr: '', lat: null, lon: null},
   arrive: '08:00', switchAt: '11:30', days: [1,2,3,4,5],
-  tt: '', gk: '', ttsVoice: 'auto', ttsKey: '', workCal: '', hoDays: [], fuelRad: '3', fuelSort: 'price', ptFrom: '', ptFromWalk: '', ptTo: '', ptToWalk: '', push: {on: false, leave: true, jam: true, warn: true, lead: 15}, tk: '', fuel: 'e5', line: '',
+  tt: '', gk: '', ttsVoice: 'auto', ttsKey: '', workCal: '', wxLoc: 'gps', hoDays: [], fuelRad: '3', fuelSort: 'price', ptFrom: '', ptFromWalk: '', ptTo: '', ptToWalk: '', push: {on: false, leave: true, jam: true, warn: true, lead: 15}, tk: '', fuel: 'e5', line: '',
   stA: '', dirA: '', stB: '', dirB: '', evaA: '', evaB: '',
   proxy: 'https://api.allorigins.win/raw?url=',
   feeds: `Schlagzeilen | https://www.tagesschau.de/xml/rss2/`,
@@ -1253,11 +1256,40 @@ function mergeModels(j, pri, sec) {
   j.dwdShare = total ? used / total : 0;
   return j;
 }
+/* Wetter-Ort: Standort des Geräts (gerundet auf ca. 1 km), sonst Wohnort */
+function wxPos() {
+  return new Promise(res => {
+    if (!navigator.geolocation) return res(null);
+    navigator.geolocation.getCurrentPosition(p => res({lat: p.coords.latitude, lon: p.coords.longitude}), () => res(null), {enableHighAccuracy: false, timeout: 8000, maximumAge: 15 * 60e3});
+  });
+}
+async function placeName(lat, lon) {
+  const k = 'briefing-place-' + lat.toFixed(2) + ',' + lon.toFixed(2);
+  try { const c = localStorage.getItem(k); if (c) return c; } catch {}
+  try {
+    const j = await getJSON(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=de&lat=${lat}&lon=${lon}`), a = j.address || {};
+    const n = a.suburb || a.village || a.town || a.city_district || a.city || a.municipality || '';
+    if (n) try { localStorage.setItem(k, n); } catch {}
+    return n;
+  } catch { return ''; }
+}
+async function wxPlace() {
+  const home = {lat: S.home.lat, lon: S.home.lon, name: '', src: 'home'};
+  if (S.wxLoc === 'home') return home;
+  const p = await wxPos();
+  if (!p) { D.wxGeoErr = true; return home; }
+  D.wxGeoErr = false;
+  const lat = Math.round(p.lat * 100) / 100, lon = Math.round(p.lon * 100) / 100;   // ca. 1 km genau reicht fürs Wetter
+  const near = S.home.lat != null && Math.hypot((lat - S.home.lat) * 111, (lon - S.home.lon) * 73) < 2;
+  return {lat, lon, name: near ? 'Zuhause' : await placeName(lat, lon), src: 'gps'};
+}
 async function loadWeather() {
   $('#wErr').textContent = '';
   if (S.home.lat == null && S.home.addr) try { await geocode(S.home); } catch {}
-  const {lat, lon} = S.home;
-  if (lat == null) { $('#wErr').textContent = 'Wohnort in den Einstellungen eintragen (Orte).'; return; }
+  const P = await wxPlace(); D.wxPlace = P;
+  const {lat, lon} = P;
+  if (lat == null) { $('#wErr').textContent = 'Wohnort in den Einstellungen eintragen (Orte) oder Standortfreigabe erlauben.'; return; }
+  $('#sec-weather .ttl').textContent = P.name ? `Wetter · ${P.name}` : 'Wetter';
   try {
     D.weather = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,wind_speed_10m,weather_code,is_day,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,uv_index_max&timezone=Europe%2FBerlin&forecast_days=7&models=icon_seamless,best_match`);
     D.weather = mergeModels(D.weather, 'icon_seamless', 'best_match');
@@ -1405,7 +1437,7 @@ async function loadRadar() {
     const j = await getJSON('https://api.rainviewer.com/public/weather-maps.json');
     const f = j.radar.past[j.radar.past.length - 1];
     if (!rMap) {
-      rMap = L.map('rMap', {zoomControl: false}).setView(S.home.lat != null ? [S.home.lat, S.home.lon] : [51.1, 10.4], S.home.lat != null ? 7 : 5);
+      rMap = L.map('rMap', {zoomControl: false}).setView(D.wxPlace?.lat != null ? [D.wxPlace.lat, D.wxPlace.lon] : S.home.lat != null ? [S.home.lat, S.home.lon] : [51.1, 10.4], D.wxPlace?.lat != null || S.home.lat != null ? 7 : 5);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 10, attribution: '© OpenStreetMap · RainViewer'}).addTo(rMap);
       if (S.home.lat != null) L.circleMarker([S.home.lat, S.home.lon], {radius: 6, color: '#fff', weight: 2, fillColor: '#222', fillOpacity: 1}).addTo(rMap);
     }
@@ -1992,13 +2024,13 @@ document.querySelectorAll('.card').forEach(c => {
   });
 });
 document.querySelectorAll('.tile').forEach(t => t.addEventListener('click', () => openCard(t.dataset.go)));
-$('#rFold').addEventListener('toggle', () => { if ($('#rFold').open && rMap) setTimeout(() => { rMap.invalidateSize(); rMap.setView(S.home.lat != null ? [S.home.lat, S.home.lon] : [51.1, 10.4], S.home.lat != null ? 7 : 5); }, 30); });
+$('#rFold').addEventListener('toggle', () => { if ($('#rFold').open && rMap) setTimeout(() => { rMap.invalidateSize(); rMap.setView(D.wxPlace?.lat != null ? [D.wxPlace.lat, D.wxPlace.lon] : S.home.lat != null ? [S.home.lat, S.home.lon] : [51.1, 10.4], D.wxPlace?.lat != null || S.home.lat != null ? 7 : 5); }, 30); });
 $('#cFlip').addEventListener('click', () => { flip = !flip; loadCommute(); loadTransit(); loadFuel(); });
 $('#nTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; nTab = b.dataset.t; nAll = false; $('#nTabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderNews(); });
 $('#nMore').addEventListener('click', e => { if (e.target.id === 'nMoreBtn') { nAll = true; renderNews(); } });
 $('#btnRefresh').addEventListener('click', () => { incAt = 0; tick(true); });
 
-const F = {sHome: 'home', sWork: 'work', sArrive: 'arrive', sSwitch: 'switchAt', sWorkCal: 'workCal', sTT: 'tt', sGK: 'gk', sTtsV: 'ttsVoice', sTtsK: 'ttsKey', sTK: 'tk', sFuel: 'fuel', sFuelRad: 'fuelRad', sFuelSort: 'fuelSort', sLine: 'line', sStA: 'stA', sDirA: 'dirA', sStB: 'stB', sDirB: 'dirB', sEvaA: 'evaA', sEvaB: 'evaB', sPtFrom: 'ptFrom', sPtFromWalk: 'ptFromWalk', sPtTo: 'ptTo', sPtToWalk: 'ptToWalk', sProxy: 'proxy', sRunM: 'runM', sRunE: 'runE', sRunS: 'runS', sFeeds: 'feeds', sNewsAge: 'newsAge', sIcs: 'ics', sBday: 'bday', sUrlaub: 'urlaub', sEvt: 'evt', sSyncKey: 'syncKey'};
+const F = {sHome: 'home', sWork: 'work', sArrive: 'arrive', sSwitch: 'switchAt', sWorkCal: 'workCal', sWxLoc: 'wxLoc', sTT: 'tt', sGK: 'gk', sTtsV: 'ttsVoice', sTtsK: 'ttsKey', sTK: 'tk', sFuel: 'fuel', sFuelRad: 'fuelRad', sFuelSort: 'fuelSort', sLine: 'line', sStA: 'stA', sDirA: 'dirA', sStB: 'stB', sDirB: 'dirB', sEvaA: 'evaA', sEvaB: 'evaB', sPtFrom: 'ptFrom', sPtFromWalk: 'ptFromWalk', sPtTo: 'ptTo', sPtToWalk: 'ptToWalk', sProxy: 'proxy', sRunM: 'runM', sRunE: 'runE', sRunS: 'runS', sFeeds: 'feeds', sNewsAge: 'newsAge', sIcs: 'ics', sBday: 'bday', sUrlaub: 'urlaub', sEvt: 'evt', sSyncKey: 'syncKey'};
 const pushDef = () => Object.assign({on: false, leave: true, jam: true, warn: true, lead: 15}, S.push || {});
 function fillForm() {
   fillVoices();
@@ -2249,7 +2281,7 @@ function renderWidgets() {
   if (D.weather) { const c = D.weather.current, d = D.weather.daily, H = hourly().filter(x => x.t >= new Date(now - 36e5)).slice(0, 13);
     const short = (D.wNote || '').split(/(?<!\bca)\.(?:\s|$)|\s–\s/)[0];
     w('wx', 'weather', '', 'wx', late ? `<span class="lb">${ico('cloud')}Wetter morgen</span><span class="wxi">${wIcon(d.weather_code[1], false)}</span><span class="big">${Math.round(d.temperature_2m_max[1])}°<small> / ${Math.round(d.temperature_2m_min[1])}°</small></span><span class="sm">${esc(condText(d.weather_code[1], d.temperature_2m_max[1]))}${uvSep(d.uv_index_max?.[1])}</span>${spark(hourly().filter(x => ymd(x.t) === ymd(addDays(now, 1))).map(x => x.temp))}`
-      : `<span class="lb">${ico('cloud')}Wetter</span><span class="wxi">${wIcon(c.weather_code, !c.is_day)}</span><span class="big">${Math.round(c.temperature_2m)}°</span><span class="sm">gefühlt ${Math.round(c.apparent_temperature)}°${uvSep(uvNow())}</span>${spark(H.map(x => x.temp))}<span class="sm clamp2" style="color:var(--wc);font-weight:600">${esc(short)}</span>`, late ? 1 : 2); }
+      : `<span class="lb">${ico('cloud')}${D.wxPlace?.name && D.wxPlace.name !== 'Zuhause' ? esc(D.wxPlace.name) : 'Wetter'}</span><span class="wxi">${wIcon(c.weather_code, !c.is_day)}</span><span class="big">${Math.round(c.temperature_2m)}°</span><span class="sm">gefühlt ${Math.round(c.apparent_temperature)}°${uvSep(uvNow())}</span>${spark(H.map(x => x.temp))}<span class="sm clamp2" style="color:var(--wc);font-weight:600">${esc(short)}</span>`, late ? 1 : 2); }
   // Sprit
   w('fuel', 'fuel', '', 'fuel', S.tk ? (D.fuelBest ? `<span class="lb">${ico('fuel')}Sprit ${({e5: 'E5', e10: 'E10', diesel: 'Diesel'})[S.fuel]}</span><span class="mid">${D.fuelBest.price.toFixed(2).replace('.', ',')} €</span><span class="sm">${D.fuelTip?.diff == null ? 'Verlauf wird aufgebaut' : D.fuelTip.diff <= -3 ? 'günstig' : D.fuelTip.diff >= 3 ? 'teuer' : 'üblich'} · ${esc(D.fuelBest.brand || D.fuelBest.name)}</span>${gauge(D.fuelTip?.diff)}` : `<span class="lb">${ico('fuel')}Sprit</span><span class="mid">…</span><span class="sm">wird geladen</span>`)
     : `<span class="lb">${ico('fuel')}Sprit</span><span class="mid">–</span><span class="sm">Tankerkönig-Key fehlt</span>`, 4);
@@ -2289,7 +2321,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-11.1';
+const APP_VERSION = '2026-12-11.2';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
