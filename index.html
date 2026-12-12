@@ -560,6 +560,7 @@ footer{max-width:1440px;width:calc(100% - 2*max(4vw,16px));margin:4px auto calc(
 .fline{display:flex!important;align-items:center;gap:6px;white-space:nowrap;min-width:0}.fline .maplink{min-width:0;flex:0 1 auto}.fline .ftx{overflow:hidden;text-overflow:ellipsis}.fline .fdist{flex:none}
 .maplink{color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:4px}.maplink:hover{color:var(--acc)}.maplink .i{width:13px;height:13px;flex:none;opacity:.75}
 sup.p9{font-size:.58em;vertical-align:.62em;margin-left:1px;line-height:0}
+.grp2 h4 .stat{white-space:nowrap}
 .statl{list-style:none;margin:6px 0 0;padding:0}.statl li{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}.statl li:first-child{border-top:0}
 .statl i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:#2fbf71}.statl li.bad i{background:#f08a24}.statl b{display:block;font-size:15px}.statl small{display:block;color:var(--mute);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
 .statb{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.stamp:hover{color:var(--ink)}
@@ -612,12 +613,12 @@ body[data-dark="1"] .primary,body[data-dark="1"] .daychips button[aria-pressed=t
 .rowbtns button{background:var(--card);border:1px solid var(--line);font-size:14px}
 @media(max-width:700px){
   dialog{width:100vw;height:100dvh;max-height:100dvh;max-width:100vw;border-radius:0;margin:0}
-  .dlg{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto}
+  .dlg{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}.dlg .snav,.dlg .spanel{grid-row:2;grid-column:1}.dlg .dfoot{grid-row:3}.dfoot button{min-height:46px;flex:1}
   .snav{flex-direction:column;overflow-y:auto;border-right:0;padding:10px 12px;gap:2px}
   .snav::-webkit-scrollbar{display:none}
   .snav button{flex:none;min-height:62px;font-size:15px;border-radius:14px}.snav button+button{border-top:1px solid var(--line);border-radius:0}.snav button[aria-selected=true]{background:transparent;color:inherit}.snav button[aria-selected=true] .ntx b{color:var(--ink)}
 .nchev{display:block}.ntx small{white-space:normal}
-.dlg.menu .spanel{display:none}.dlg.menu .snav{grid-row:2/4}
+.dlg.menu .spanel{display:none}
 .dlg:not(.menu) .snav{display:none}.dlg:not(.menu) .sback{display:grid;place-items:center}
   .snav .warn-dot{right:36px;top:50%;margin-top:-4px}
   .spanel{padding:18px 16px 24px}
@@ -711,7 +712,8 @@ body[data-dark="1"] .primary,body[data-dark="1"] .daychips button[aria-pressed=t
       <h3>Kalender &amp; Müll</h3>
       <p class="lead">Termine, Abfuhr und Geburtstage für die Termine-Karte.</p>
       <div class="grp2"><h4>Abfuhrkalender</h4>
-        <label>ICS-Datei vom Landkreis<input id="sWasteFile" type="file" accept=".ics,text/calendar"></label>
+        <label>ICS-Link vom Landkreis<input id="sWasteUrl" type="url" inputmode="url" placeholder="https://…/abfuhrkalender.ics"><small>Mit Link aktualisiert sich der Kalender von selbst – kein jährliches Hochladen mehr.</small></label>
+        <label>oder ICS-Datei<input id="sWasteFile" type="file" accept=".ics,text/calendar"></label>
         <div class="row"><span class="small mute" id="sWasteInfo">Keine Datei geladen.</span><button type="button" class="ghost" id="sWasteDel">Entfernen</button></div>
       </div>
       <div class="grp2"><h4>Kalender abonnieren</h4>
@@ -807,7 +809,7 @@ const DEF = {
   home: {addr: '', lat: null, lon: null},
   work: {addr: '', lat: null, lon: null},
   arrive: '08:00', switchAt: '11:30', days: [1,2,3,4,5],
-  tt: '', gk: '', ttsVoice: 'auto', ttsKey: '', workCal: '', wxLoc: 'gps', hoDays: [], fuelRad: '3', fuelSort: 'price', ptFrom: '', ptFromWalk: '', ptTo: '', ptToWalk: '', push: {on: false, leave: true, jam: true, warn: true, lead: 15}, tk: '', fuel: 'e5', line: '',
+  tt: '', gk: '', ttsVoice: 'auto', ttsKey: '', workCal: '', wasteUrl: '', wxLoc: 'gps', hoDays: [], fuelRad: '3', fuelSort: 'price', ptFrom: '', ptFromWalk: '', ptTo: '', ptToWalk: '', push: {on: false, leave: true, jam: true, warn: true, lead: 15}, tk: '', fuel: 'e5', line: '',
   stA: '', dirA: '', stB: '', dirB: '', evaA: '', evaB: '',
   proxy: 'https://api.allorigins.win/raw?url=',
   feeds: `Schlagzeilen | https://www.tagesschau.de/xml/rss2/`,
@@ -1082,6 +1084,15 @@ function decodePolyline(str) {
   }
   return pts;
 }
+// Abrufe je Dienst und Monat zählen (nur zur Anzeige in den Einstellungen)
+function apiCount(k, add = 1) {
+  const key = 'briefing-api', m = new Date().toISOString().slice(0, 7); let c = {};
+  try { c = JSON.parse(localStorage.getItem(key)) || {}; } catch {}
+  if (c.m !== m) c = {m};
+  if (add) { c[k] = (c[k] || 0) + add; try { localStorage.setItem(key, JSON.stringify(c)); } catch {} }
+  return c[k] || 0;
+}
+const nfmt = n => n.toLocaleString('de-DE');
 function gBudget(add) {
   const k = 'briefing-gcount', m = new Date().toISOString().slice(0, 7);
   let c = {}; try { c = JSON.parse(localStorage.getItem(k)) || {}; } catch {}
@@ -1172,6 +1183,7 @@ async function loadCommute() {
     }
     if (!routes && S.tt) {
       try {
+        apiCount('tt');
         let u = `https://api.tomtom.com/routing/1/calculateRoute/${from.lat},${from.lon}:${to.lat},${to.lon}/json?key=${encodeURIComponent(S.tt)}&traffic=true&travelMode=car&routeRepresentation=polyline&computeTravelTimeFor=all&language=de-DE`;
         u += arriveAt ? `&arriveAt=${encodeURIComponent(localISO(arriveAt))}` : '&maxAlternatives=2';
         const j = await getJSON(u);
@@ -1248,6 +1260,7 @@ async function loadIncidents(pts) {
     const lats = pts.map(p => p[0]), lons = pts.map(p => p[1]);
     const bbox = [Math.min(...lons) - .01, Math.min(...lats) - .01, Math.max(...lons) + .01, Math.max(...lats) + .01].join(',');
     const fields = '{incidents{type,geometry{type,coordinates},properties{iconCategory,magnitudeOfDelay,events{description},from,to,delay,roadNumbers}}}';
+    apiCount('tt');
     const j = await getJSON(`https://api.tomtom.com/traffic/services/5/incidentDetails?key=${encodeURIComponent(S.tt)}&bbox=${bbox}&fields=${encodeURIComponent(fields)}&language=de-DE&timeValidityFilter=present`);
     const sample = pts.filter((_, i) => i % 5 === 0);
     const near = c => sample.some(p => Math.hypot((p[0] - c[1]) * 111, (p[1] - c[0]) * 73) < .3);
@@ -1539,7 +1552,7 @@ function wasteInfo() {
   const t = wasteLoad();
   if (!t) { $('#sWasteInfo').textContent = 'Keine Datei geladen.'; return; }
   const n = (t.match(/BEGIN:VEVENT/g) || []).length, end = wasteEnd(t);
-  $('#sWasteInfo').textContent = `${n} Abfuhrtermine geladen${end ? ', bis ' + end.toLocaleDateString('de-DE') : ''}.`;
+  $('#sWasteInfo').textContent = `${n} Abfuhrtermine${end ? ' bis ' + end.toLocaleDateString('de-DE') : ''}${(S.wasteUrl || '').trim() ? ' · per Link' : ' · aus Datei'}.`;
 }
 // Veranstaltungsseite (z. B. Gemeinde-Websites mit TYPO3) ohne ICS: Termine aus dem HTML lesen
 const EVT_SKIP = /Gremien|Sitzungstermin|Sprechtag|ausschuss|Marktgemeinderat/i;
@@ -1592,11 +1605,18 @@ async function loadEvents() {
     } catch (e) { errs.push(`${name}: ${e.message}`); }
   }));
   D.evt.sort((a, b) => (a.start || Infinity) - (b.start || Infinity));
+  // Abfuhr per Link: neu laden und als Kopie speichern (falls der Link mal nicht erreichbar ist)
+  if ((S.wasteUrl || '').trim()) {
+    try { const t = await getText(S.wasteUrl.trim().replace(/^webcals?:/i, 'https:'), true);
+      if (!t.includes('BEGIN:VCALENDAR')) throw new Error('keine Kalenderdatei');
+      try { localStorage.setItem('briefing-waste', t); localStorage.setItem('briefing-waste-src', 'url'); } catch {} }
+    catch (e) { errs.push(`Abfuhr-Link: ${e.message}`); }
+  }
   const wTxt = wasteLoad();
   if (wTxt) {
     ev.push(...parseICS(wTxt, 'Müll', true, today, to));
     const end = wasteEnd(wTxt);
-    if (end && end < addDays(today, 21)) errs.push(`Abfuhrkalender endet am ${end.toLocaleDateString('de-DE')} – bitte neue Datei laden`);
+    if (end && end < addDays(today, 21) && !(S.wasteUrl || '').trim()) errs.push(`Abfuhrkalender endet am ${end.toLocaleDateString('de-DE')} – bitte neue Datei laden`);
   }
   S.bday.split('\n').forEach(l => { const m = l.match(/^(.+?);\s*(\d{1,2})\.(\d{1,2})\.(\d{4})?/); if (!m) return;
     for (const y of [today.getFullYear(), today.getFullYear() + 1]) { const d = new Date(y, m[3]-1, +m[2]);
@@ -1863,6 +1883,7 @@ async function loadFuel() {
       if (p) { const dh = km(S.home), dw = km(S.work);
         if (dh > 2 && dw > 2) { places.unshift(['Hier', {lat: +p.lat.toFixed(3), lon: +p.lon.toFixed(3)}]); near = 'Hier'; }
         else near = dh <= dw ? 'Nahe Zuhause' : 'Nahe Arbeit'; } }
+    apiCount('tk', places.length);
     const res = await Promise.all(places.map(([n, p]) => getJSON(`https://creativecommons.tankerkoenig.de/json/list.php?lat=${p.lat}&lng=${p.lon}&rad=${+S.fuelRad || 3}&sort=${S.fuelSort === 'dist' ? 'dist' : 'price'}&type=${S.fuel}&apikey=${encodeURIComponent(S.tk)}`).then(j => [n, j])));
     const best = res.filter(([n]) => n !== 'Hier').flatMap(([, j]) => (j.stations || []).filter(s => s.isOpen && s.price)).sort((a, b) => a.price - b.price)[0];
     peek('fuel', best ? `${priceTxt(best.price)} · ${best.brand || best.name}, ${tCase(best.place)}` : 'Keine offene Tankstelle');
@@ -1977,6 +1998,7 @@ const speakIcon = n => $('#btnSpeak use').setAttribute('href', '#i-' + n);
 async function cloudSpeak(text, voice, key) {
   let url = ttsCache.get(voice + text);
   if (!url) {
+    apiCount('ttsChars', text.length); apiCount('tts');
     const r = await fetch('https://texttospeech.googleapis.com/v1/text:synthesize', {method: 'POST', referrerPolicy: 'no-referrer-when-downgrade',
       headers: {'Content-Type': 'application/json', 'X-Goog-Api-Key': key},
       body: JSON.stringify({input: {text}, voice: {languageCode: 'de-DE', name: `de-DE-Chirp3-HD-${voice}`}, audioConfig: {audioEncoding: 'MP3'}})});
@@ -2112,7 +2134,7 @@ $('#nTabs').addEventListener('click', e => { const b = e.target.closest('button'
 $('#nMore').addEventListener('click', e => { if (e.target.id === 'nMoreBtn') { nAll = true; renderNews(); } });
 $('#btnRefresh').addEventListener('click', () => { incAt = 0; tick(true); });
 
-const F = {sHome: 'home', sWork: 'work', sArrive: 'arrive', sSwitch: 'switchAt', sWorkCal: 'workCal', sWxLoc: 'wxLoc', sTT: 'tt', sGK: 'gk', sTtsV: 'ttsVoice', sTtsK: 'ttsKey', sTK: 'tk', sFuel: 'fuel', sFuelRad: 'fuelRad', sFuelSort: 'fuelSort', sLine: 'line', sStA: 'stA', sDirA: 'dirA', sStB: 'stB', sDirB: 'dirB', sEvaA: 'evaA', sEvaB: 'evaB', sPtFrom: 'ptFrom', sPtFromWalk: 'ptFromWalk', sPtTo: 'ptTo', sPtToWalk: 'ptToWalk', sProxy: 'proxy', sRunM: 'runM', sRunE: 'runE', sRunS: 'runS', sFeeds: 'feeds', sNewsAge: 'newsAge', sIcs: 'ics', sBday: 'bday', sUrlaub: 'urlaub', sEvt: 'evt', sSyncKey: 'syncKey'};
+const F = {sHome: 'home', sWork: 'work', sArrive: 'arrive', sSwitch: 'switchAt', sWorkCal: 'workCal', sWasteUrl: 'wasteUrl', sWxLoc: 'wxLoc', sTT: 'tt', sGK: 'gk', sTtsV: 'ttsVoice', sTtsK: 'ttsKey', sTK: 'tk', sFuel: 'fuel', sFuelRad: 'fuelRad', sFuelSort: 'fuelSort', sLine: 'line', sStA: 'stA', sDirA: 'dirA', sStB: 'stB', sDirB: 'dirB', sEvaA: 'evaA', sEvaB: 'evaB', sPtFrom: 'ptFrom', sPtFromWalk: 'ptFromWalk', sPtTo: 'ptTo', sPtToWalk: 'ptToWalk', sProxy: 'proxy', sRunM: 'runM', sRunE: 'runE', sRunS: 'runS', sFeeds: 'feeds', sNewsAge: 'newsAge', sIcs: 'ics', sBday: 'bday', sUrlaub: 'urlaub', sEvt: 'evt', sSyncKey: 'syncKey'};
 const pushDef = () => Object.assign({on: false, leave: true, jam: true, warn: true, lead: 15}, S.push || {});
 function fillForm() {
   fillVoices();
@@ -2133,10 +2155,10 @@ function showSp(id) {
 }
 function keyStatus() {
   const st = (id, ok, okT, noT) => { const el = $(id); el.textContent = ok ? okT : noT; el.className = 'stat ' + (ok ? 'b-ok' : 'b-warn'); };
-  st('#stTT', $('#sTT').value.trim(), 'eingetragen', 'fehlt');
-  st('#stTts', $('#sTtsK').value.trim(), 'Google HD', 'Gerätestimme');
-  st('#stG', $('#sGK').value.trim(), `aktiv · ${gBudget()} Abrufe diesen Monat`, 'aus');
-  st('#stTK', $('#sTK').value.trim(), 'eingetragen', 'fehlt');
+  st('#stTT', $('#sTT').value.trim(), `${nfmt(apiCount('tt', 0))} Abrufe`, 'fehlt');
+  st('#stTts', $('#sTtsK').value.trim(), `HD · ${nfmt(apiCount('ttsChars', 0))} Zeichen`, 'Gerätestimme');
+  st('#stG', $('#sGK').value.trim(), `${nfmt(gBudget())} / 3.000`, 'aus');
+  st('#stTK', $('#sTK').value.trim(), `${nfmt(apiCount('tk', 0))} Abrufe`, 'fehlt');
   const px = $('#sProxy').value.trim();
   st('#stPX', px && !/allorigins|corsproxy|codetabs/.test(px), 'eigener Proxy', 'öffentlich');
   $('#navWarn').hidden = !!($('#sTT').value.trim() && $('#sTK').value.trim());
@@ -2457,7 +2479,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-12.13';
+const APP_VERSION = '2026-12-12.14';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
