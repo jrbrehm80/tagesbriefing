@@ -557,6 +557,7 @@ footer{max-width:1440px;width:calc(100% - 2*max(4vw,16px));margin:4px auto calc(
 .w .news2{position:relative;padding-left:14px}.w .news2::before{content:'';position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--wc);opacity:.7}
 .w .newsloc{display:block;margin-top:10px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--wc) 25%,transparent);font-size:14px;line-height:1.35;color:var(--ink)}.w .newsloc b{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:999px;font-size:11.5px;background:color-mix(in srgb,var(--wc) 18%,transparent);color:var(--wc)}
 .locl{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.locl a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:4px;max-width:100%}.locl a:hover{color:var(--acc)}.locl .i{width:13px;height:13px;flex:none;opacity:.75}
+sup.p9{font-size:.58em;vertical-align:.62em;margin-left:1px;line-height:0}
 .statl{list-style:none;margin:6px 0 0;padding:0}.statl li{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}.statl li:first-child{border-top:0}
 .statl i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:#2fbf71}.statl li.bad i{background:#f08a24}.statl b{display:block;font-size:15px}.statl small{display:block;color:var(--mute);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
 .statb{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.stamp:hover{color:var(--ink)}
@@ -1832,6 +1833,10 @@ function fuelTip(best) {
   el.textContent = time + trend;
   return {good: (diff != null && diff <= -3) && (mins < 12 * 60 || mins >= 17 * 60 + 30), diff, avg};
 }
+// Spritpreis wie an der Zapfsäule: 1,79⁹ € (letzte Ziffer hochgestellt) – als Text für Vorlesen/Hinweise: „1,799 €“
+const priceTxt = p => { const n = String(Math.round(p * 1000)).padStart(4, '0'); return `${n.slice(0, -3)},${n.slice(-3)} €`; };
+const priceHtml = p => { const n = String(Math.round(p * 1000)).padStart(4, '0'); return `${n.slice(0, -3)},${n.slice(-3, -1)}<sup class="p9">${n.slice(-1)}</sup> €`; };
+const tCase = t => String(t || '').toLowerCase().replace(/(^|[\s\-/(])(\p{L})/gu, (_, a, b) => a + b.toUpperCase()).replace(/\bStr\b/g, 'Str').trim();
 async function loadFuel() {
   $('#fErr').textContent = '';
   $('#fType').textContent = {e5: 'Super E5', e10: 'Super E10', diesel: 'Diesel'}[S.fuel];
@@ -1849,12 +1854,12 @@ async function loadFuel() {
         else near = dh <= dw ? 'Nahe Zuhause' : 'Nahe Arbeit'; } }
     const res = await Promise.all(places.map(([n, p]) => getJSON(`https://creativecommons.tankerkoenig.de/json/list.php?lat=${p.lat}&lng=${p.lon}&rad=${+S.fuelRad || 3}&sort=${S.fuelSort === 'dist' ? 'dist' : 'price'}&type=${S.fuel}&apikey=${encodeURIComponent(S.tk)}`).then(j => [n, j])));
     const best = res.filter(([n]) => n !== 'Hier').flatMap(([, j]) => (j.stations || []).filter(s => s.isOpen && s.price)).sort((a, b) => a.price - b.price)[0];
-    peek('fuel', best ? `${best.price.toFixed(2).replace('.', ',')} € · ${best.brand || best.name}, ${best.place}` : 'Keine offene Tankstelle');
+    peek('fuel', best ? `${priceTxt(best.price)} · ${best.brand || best.name}, ${tCase(best.place)}` : 'Keine offene Tankstelle');
     D.fuelBest = best; D.fuelTip = fuelTip(best); buildChecklist();
     const grp = res.find(([n]) => n === near); D.fuelNear = near;
     D.fuelHere = grp ? (grp[1].stations || []).filter(s => s.isOpen && s.price).sort((a, b) => S.fuelSort === 'dist' ? a.dist - b.dist : a.price - b.price)[0] || null : null;
     $('#fList').innerHTML = res.map(([n, j]) => `<div class="grp">${n}</div><ul class="list">${(j.stations || []).filter(s => s.isOpen && s.price).slice(0, 3).map(s =>
-      `<li class="row"><span>${esc(s.brand || s.name)}<br><span class="small mute">${esc(s.street)} ${esc(s.houseNumber || '')}, ${esc(s.place)} · ${esc(String(s.dist).replace('.', ','))} km</span></span><strong class="nowrap">${s.price.toFixed(2).replace('.', ',')} €</strong></li>`).join('') || '<li class="mute">Keine geöffnete Tankstelle gefunden.</li>'}</ul>`).join('');
+      `<li class="row"><span>${esc(s.brand || s.name)}<br><span class="small mute">${esc(tCase(s.street))} ${esc((s.houseNumber || '').trim())}, ${esc(tCase(s.place))} <span class="nowrap">· ${esc(String(s.dist).replace('.', ','))} km</span></span></span><strong class="nowrap fprice">${priceHtml(s.price)}</strong></li>`).join('') || '<li class="mute">Keine geöffnete Tankstelle gefunden.</li>'}</ul>`).join('');
   } catch (e) { fail('#fErr', 'Spritpreise', e); }
 }
 
@@ -2310,7 +2315,7 @@ function renderDay() {
     if (i >= 0) { const end = H.slice(i).find(x => !wetH(x)), k = precipKind(H[i].code, H[i].temp);
       add(H[i].t <= now ? 'jetzt' : H[i].t, end ? `${k} bis ca. ${end.t.getHours()} Uhr` : `${k} bis in den Abend`, k === 'Regen' ? 'Schirm oder Regenjacke' : 'warm und wasserdicht anziehen', 'var(--c-wx)'); }
   }
-  if (D.fuelTip?.good && !late && now.getHours() < 12) add(new Date(+dayStart(now) + 11.5 * 36e5), 'Tanken vor 12 Uhr', D.fuelBest ? `${D.fuelBest.price.toFixed(2).replace('.', ',')} € · ${D.fuelBest.brand || D.fuelBest.name}` : '', 'var(--c-fuel)');
+  if (D.fuelTip?.good && !late && now.getHours() < 12) add(new Date(+dayStart(now) + 11.5 * 36e5), 'Tanken vor 12 Uhr', D.fuelBest ? `${priceTxt(D.fuelBest.price)} · ${D.fuelBest.brand || D.fuelBest.name}` : '', 'var(--c-fuel)');
   (D.events || []).filter(e => ymd(e.start) === ymd(ref) && ['kal', 'geb'].includes(e.kind)).forEach(e =>
     add(e.kind === 'geb' ? 'heute' : e.allDay ? 'ganztags' : e.start, e.kind === 'geb' ? e.title.replace('Geburtstag ', 'Geburtstag: ') : e.title, e.loc ? {loc: e.loc} : e.cal || '', 'var(--c-cal)', e.kind === 'kal' && !e.allDay));
   (D.evt || []).filter(e => e.start && ymd(e.start) === ymd(ref) && (e.allDay || late || e.start > now - 36e5)).slice(0, 2).forEach(e => add(e.allDay ? 'ganztags' : e.start, e.title, e.loc ? {loc: e.loc, pre: 'Veranstaltung'} : 'Veranstaltung', 'var(--c-cal)', false));
@@ -2391,7 +2396,7 @@ function renderWidgets() {
       : `<span class="lb">${ico('cloud')}${D.wxPlace?.name && D.wxPlace.name !== 'Zuhause' ? esc(D.wxPlace.name) : 'Wetter'}</span><span class="wxi">${wIcon(c.weather_code, !c.is_day)}</span><span class="big">${Math.round(c.temperature_2m)}°</span><span class="sm">gefühlt ${Math.round(c.apparent_temperature)}°${uvSep(uvNow())}</span>${spark(H.map(x => x.temp))}<span class="sm clamp2" style="color:var(--wc);font-weight:600">${esc(short)}</span>`, late ? 1 : 2); }
   // Sprit
   const FB = D.fuelHere || D.fuelBest, fk = ({e5: 'E5', e10: 'E10', diesel: 'Diesel'})[S.fuel], ftip = D.fuelHere ? {diff: D.fuelTip?.avg != null ? Math.round((D.fuelHere.price - D.fuelTip.avg) * 100) : null} : D.fuelTip;
-  w('fuel', 'fuel', '', 'fuel', S.tk ? (FB ? `<span class="lb">${ico('fuel')}Sprit ${fk}${D.fuelHere ? ` · ${({'Hier': 'hier', 'Nahe Zuhause': 'Zuhause', 'Nahe Arbeit': 'Arbeit'})[D.fuelNear] || ''}` : ''}</span><span class="mid">${FB.price.toFixed(2).replace('.', ',')} €</span><span class="sm">${esc(FB.brand || FB.name)}, ${esc(FB.place || '')}${FB.dist != null ? ` <span class="nowrap">· ${String(FB.dist).replace('.', ',')} km</span>` : ''}</span><span class="sm">${ftip?.diff == null ? 'Verlauf wird aufgebaut' : ftip.diff <= -3 ? 'günstig' : ftip.diff >= 3 ? 'teuer' : 'üblich'}</span>${gauge(ftip?.diff)}` : `<span class="lb">${ico('fuel')}Sprit</span><span class="mid">…</span><span class="sm">wird geladen</span>`)
+  w('fuel', 'fuel', '', 'fuel', S.tk ? (FB ? `<span class="lb">${ico('fuel')}Sprit ${fk}${D.fuelHere ? ` · ${({'Hier': 'hier', 'Nahe Zuhause': 'Zuhause', 'Nahe Arbeit': 'Arbeit'})[D.fuelNear] || ''}` : ''}</span><span class="mid">${priceHtml(FB.price)}</span><span class="sm">${esc(FB.brand || FB.name)}, ${esc(tCase(FB.place || ''))}${FB.dist != null ? ` <span class="nowrap">· ${String(FB.dist).replace('.', ',')} km</span>` : ''}</span><span class="sm">${ftip?.diff == null ? 'Verlauf wird aufgebaut' : ftip.diff <= -3 ? 'günstig' : ftip.diff >= 3 ? 'teuer' : 'üblich'}</span>${gauge(ftip?.diff)}` : `<span class="lb">${ico('fuel')}Sprit</span><span class="mid">…</span><span class="sm">wird geladen</span>`)
     : `<span class="lb">${ico('fuel')}Sprit</span><span class="mid">–</span><span class="sm">Tankerkönig-Key fehlt</span>`, 4);
   // S-Bahn als Abfahrtstafel
   if (D.transit && !homeDay) { const T = D.transit, rows = T.list.slice(0, 3);
@@ -2436,7 +2441,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-12.9';
+const APP_VERSION = '2026-12-12.10';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
