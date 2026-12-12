@@ -2282,7 +2282,7 @@ const kitIcon = k => /jacke|weste/i.test(k) ? 'i-jacket' : /handschuh/i.test(k) 
 function renderWidgets() {
   const now = new Date(), late = ['abend', 'nacht'].includes(mode()), W = [];
   const ico = n => `<svg class="i"><use href="#i-${n}"/></svg>`;
-  const w = (key, open, cls, c, body, order) => W.push({order, html: `<button type="button" class="w ${cls}" data-open="${open}" style="--wc:var(--c-${c})">${body}</button>`});
+  const w = (key, open, cls, c, body, order) => W.push({key, order, html: `<button type="button" class="w ${cls}" data-open="${open}" style="--wc:var(--c-${c})">${body}</button>`});
   // Arbeitsweg
   const homeDay = atHome(late ? addDays(now, 1) : now);
   if (D.route && !homeDay) { const R = D.route, b = R.best, stau = R.live ? (b.delay > 60 ? `+${Math.round(b.delay / 60)} Stau` : 'frei') : 'ohne Live';
@@ -2311,6 +2311,10 @@ function renderWidgets() {
   // Nachrichten
   if (D.news) { const tabs = Object.keys(D.news), pref = [...tabs.filter(t => t !== 'Schlagzeilen').reverse(), 'Schlagzeilen'].find(t => D.news[t]?.length) || tabs[0], list = (D.news[pref] || []).slice().sort((a, b) => b.date - a.date);
     if (list.length) w('news', 'news', 'full', 'news', `<span class="lb" style="justify-content:space-between"><span style="display:flex;gap:6px;align-items:center">${ico('news')}Nachrichten</span><span>${esc(pref)}</span></span><span class="news1">${esc(list[0].title)}</span>${list[1] ? `<span class="news2">${esc(list[1].title)}</span>` : ''}${list[2] ? `<span class="news2">${esc(list[2].title)}</span>` : ''}`, 7); }
+  // Freie Tage (Wochenende, Feiertag, Urlaub) – bis zum Abend vor dem nächsten Arbeitstag (z. B. Sonntag 18 Uhr): Wetter, Laufen und Nachrichten nach vorn, Plan B ausblenden
+  const free = freeReason(now) && !((late || now.getHours() >= 18) && !freeReason(addDays(now, 1)));
+  if (free) { const FO = {wx: 1, run: 2, news: 3, cal: 4, fuel: 5, route: 6};
+    W.forEach(x => x.order = FO[x.key] ?? 9); for (let i = W.length - 1; i >= 0; i--) if (W[i].key === 'rail') W.splice(i, 1); }
   $('#widgets').innerHTML = W.sort((a, b) => a.order - b.order).map(x => x.html).join('');
 }
 $('#widgets').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openSheet(b.dataset.open); });
@@ -2333,7 +2337,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-11.6';
+const APP_VERSION = '2026-12-12.1';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
