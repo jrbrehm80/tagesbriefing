@@ -386,21 +386,14 @@ dialog button:focus:not(:focus-visible){outline:none;box-shadow:none}
   <div class="chead"><h2><button class="tog" type="button"><span class="ic"><svg class="i"><use href="#i-car"/></svg></span><span class="tt"><span class="ttl"><span id="cTitle">Weg zur Arbeit</span></span><span class="peek" id="pk-commute"></span></span><svg class="i chev"><use href="#i-down"/></svg></button></h2>
     <button class="ghost" id="cFlip"><svg class="i"><use href="#i-swap"/></svg><span>Gegenrichtung</span></button></div>
   <div class="cbody">
-  <div class="cgrid">
-    <div>
-      <div class="big" id="cTime">–</div>
-      <div class="facts" id="cFacts"></div>
-      <div class="go" id="cTip"></div>
-      <div class="more"><div class="sub">Routen</div>
-      <ul class="list" id="cAlts"></ul></div>
-      <a class="navlink" id="cNav" href="#" target="_blank" rel="noopener"><svg class="i"><use href="#i-nav"/></svg>In Google Maps starten</a>
-    </div>
-    <div>
-      <div class="map more" id="cMap"></div>
-      <div class="sub">Meldungen auf der Strecke</div>
-      <ul class="list" id="cInc"><li class="mute">–</li></ul>
-    </div>
-  </div>
+  <div class="rhero"><span class="rwhen2" id="cWhen">–</span><span class="rstate" id="cState"></span></div>
+  <div class="rtop"><div><div class="xlbl" id="cLbl"></div><div class="xbig" id="cBig">–</div></div><div class="xside" id="cSide"></div></div>
+  <div class="rnote" id="cWhy" hidden></div>
+  <div class="ptline" id="cPT" hidden></div>
+  <a class="navlink" id="cNav" href="#" target="_blank" rel="noopener"><svg class="i"><use href="#i-nav"/></svg>In Google Maps starten</a>
+  <details class="rmore" id="cRoutesF"><summary>Routen &amp; Karte</summary><ul class="list" id="cAlts"></ul><div class="map" id="cMap" style="margin-top:10px"></div><p class="hint" id="cSrc"></p></details>
+  <details class="rmore"><summary>Meldungen auf der Strecke<span class="cnt" id="cIncN"></span></summary><ul class="list" id="cInc"><li class="mute">–</li></ul></details>
+  <span id="cTime" hidden></span><span id="cFacts" hidden></span><span id="cTip" hidden></span>
   <div class="err" id="cErr"></div>
 </div>
 </section>
@@ -428,6 +421,10 @@ dialog button:focus:not(:focus-visible){outline:none;box-shadow:none}
 .hcell .pb{height:4px;border-radius:2px;margin:7px 8px 0;background:var(--line);overflow:hidden}
 .hcell .pb i{display:block;height:100%;background:#3c8dff}
 .hcell.now{background:var(--soft)}
+.wdl{margin-top:4px}.wdr{display:grid;grid-template-columns:4.4em 32px 3em 2.2em minmax(40px,1fr) 2.2em;align-items:center;gap:8px;padding:5px 0;font-size:14px}
+.wdr .n{font-weight:700}.wdr svg{width:32px;height:32px}.wdr .p{font-size:13px;color:#4f9bff;font-weight:600}.wdr .lo{color:var(--mute);text-align:right}.wdr .hi{font-weight:700}
+.wdr .bar{position:relative;height:6px;border-radius:3px;background:var(--soft)}.wdr .bar i{position:absolute;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#6fa8ff,#f5b73b)}
+.hcell .pp{font-size:11px;color:#4f9bff;font-weight:600;height:14px;margin-top:3px}
 .days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
 .day{background:var(--soft);border-radius:14px;padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 6px}
 .day svg{width:40px;height:40px;grid-row:span 3}
@@ -439,13 +436,13 @@ dialog button:focus:not(:focus-visible){outline:none;box-shadow:none}
 <section class="card" id="sec-weather">
   <div class="chead"><h2><button class="tog" type="button"><span class="ic"><svg class="i"><use href="#i-cloud"/></svg></span><span class="tt"><span class="ttl">Wetter</span><span class="peek" id="pk-weather"></span></span><svg class="i chev"><use href="#i-down"/></svg></button></h2></div>
   <div class="cbody">
-  <div class="wtop" id="wNow"></div>
-  <div class="focus" id="wNote"></div>
+  <div id="wNow"></div>
+  <div class="xcore" id="wNote"></div>
   <div class="chips" id="wAlerts"></div>
+  <div class="rstats" id="wStats"></div>
   <div class="hstrip" id="wHours"></div>
-  <div class="days more" id="wDays"></div>
-  <div id="wAir" class="hint more"></div>
-  <details class="fold more" id="rFold"><summary>Regenradar<svg class="i"><use href="#i-down"/></svg></summary>
+  <details class="rmore"><summary>Nächste Tage</summary><div class="wdl" id="wDays"></div><div id="wAir" class="hint"></div></details>
+  <details class="rmore" id="rFold"><summary>Regenradar</summary>
     <div class="map" id="rMap" style="height:230px;margin-top:6px"></div></details>
   <div class="err" id="wErr"></div>
 </div>
@@ -498,9 +495,11 @@ dialog button:focus:not(:focus-visible){outline:none;box-shadow:none}
 <section class="card" id="sec-events">
   <div class="chead"><h2><button class="tog" type="button"><span class="ic"><svg class="i"><use href="#i-cal"/></svg></span><span class="tt"><span class="ttl">Termine</span><span class="peek" id="pk-events"></span></span><svg class="i chev"><use href="#i-down"/></svg></button></h2></div>
   <div class="cbody">
+  <div id="eHero"></div>
   <div id="eWaste"></div>
   <div id="eList"><p class="mute">–</p></div>
-  <div id="eEvt" class="more"></div>
+  <details class="rmore" id="eNextF"><summary>Nächste Tage<span class="cnt" id="eNextN"></span></summary><div id="eNext"></div></details>
+  <details class="rmore" id="eEvtF"><summary>Veranstaltungen in der Nähe<span class="cnt" id="eEvtN"></span></summary><div id="eEvt"></div></details>
   <div class="hint" id="eHint"></div>
   <div class="err" id="eErr"></div>
 </div>
@@ -519,8 +518,10 @@ dialog button:focus:not(:focus-visible){outline:none;box-shadow:none}
 <section class="card" id="sec-news">
   <div class="chead"><h2><button class="tog" type="button"><span class="ic"><svg class="i"><use href="#i-news"/></svg></span><span class="tt"><span class="ttl">Nachrichten</span><span class="peek" id="pk-news"></span></span><svg class="i chev"><use href="#i-down"/></svg></button></h2><div class="seg" id="nTabs"></div></div>
   <div class="cbody">
-  <ul class="list news" id="nList"><li class="mute">–</li></ul>
-  <div style="margin-top:12px" id="nMore"></div>
+  <div id="nHero"></div>
+  <ul class="xnews" id="nList"><li class="mute">–</li></ul>
+  <details class="rmore" id="nRestF"><summary>Weitere Meldungen<span class="cnt" id="nRestN"></span></summary><ul class="xnews" id="nRest"></ul></details>
+  <div id="nMore" hidden></div>
   <div class="err" id="nErr"></div>
 </div>
 </section>
@@ -534,9 +535,10 @@ dialog button:focus:not(:focus-visible){outline:none;box-shadow:none}
 <section class="card" id="sec-transit">
   <div class="chead"><h2><button class="tog" type="button"><span class="ic"><svg class="i"><use href="#i-train"/></svg></span><span class="tt"><span class="ttl"><span id="tTitle">S-Bahn</span></span><span class="peek" id="pk-transit"></span></span><svg class="i chev"><use href="#i-down"/></svg></button></h2></div>
   <div class="cbody">
-  <p class="small mute" id="tSub" style="margin:0 0 10px"></p>
-  <ul class="list" id="tList"><li class="mute">–</li></ul>
-  <div class="hint more">Plan B, falls die Straße dicht ist. Bei Verspätung steht oben die erwartete Abfahrt, darunter durchgestrichen der Plan. <span id="tSrc"></span></div>
+  <p id="tSub" hidden></p>
+  <div id="tHero"><p class="mute">–</p></div>
+  <ul class="xrows" id="tList"></ul>
+  <details class="rmore"><summary>Weitere Abfahrten</summary><ul class="xrows" id="tMore"></ul><p class="hint">Plan B, falls die Straße dicht ist. <span id="tSrc"></span></p></details>
   <div class="err" id="tErr"></div>
 </div>
 </section>
@@ -544,8 +546,10 @@ dialog button:focus:not(:focus-visible){outline:none;box-shadow:none}
 <section class="card" id="sec-fuel">
   <div class="chead"><h2><button class="tog" type="button"><span class="ic"><svg class="i"><use href="#i-fuel"/></svg></span><span class="tt"><span class="ttl">Spritpreise</span><span class="peek" id="pk-fuel"></span></span><svg class="i chev"><use href="#i-down"/></svg></button></h2><span class="badge b-acc" id="fType"></span></div>
   <div class="cbody">
-  <div class="go" id="fTip" style="margin:0 0 12px"></div>
-  <div id="fList"><p class="mute">–</p></div>
+  <div id="fHero"></div>
+  <div class="rnote" id="fTip"></div>
+  <ul class="xrows" id="fTop"></ul>
+  <details class="rmore" id="fMoreF"><summary>Weitere Tankstellen</summary><div id="fSpark"></div><div id="fList"><p class="mute">–</p></div></details>
   <div class="err" id="fErr"></div>
 </div>
 </section>
@@ -568,20 +572,50 @@ footer{max-width:1440px;width:calc(100% - 2*max(4vw,16px));margin:4px auto calc(
 .maplink{color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:4px}.maplink:hover{color:var(--acc)}.maplink .i{width:13px;height:13px;flex:none;opacity:.75}
 sup.p9{font-size:.58em;vertical-align:.62em;margin-left:1px;line-height:0}
 .grp2 h4 .stat{white-space:nowrap}
-.rhero{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px}.rwhen2{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--c-run)}
+#sec-weather{--sc:var(--c-wx)}#sec-commute,#sec-transit{--sc:var(--c-route)}#sec-events{--sc:var(--c-cal)}#sec-fuel{--sc:var(--c-fuel)}#sec-news{--sc:var(--c-news)}#sec-run{--sc:var(--c-run)}
+.xbig{font-size:56px;line-height:1;font-weight:800;letter-spacing:-.04em;color:var(--ink);margin-top:2px;white-space:nowrap}.xbig small{font-size:20px;font-weight:700;letter-spacing:0;color:var(--mute);margin-left:4px}
+.xlbl{font-size:15px;color:var(--mute);line-height:1.3}
+.xside{text-align:right;flex:none;margin-bottom:4px;max-width:55%}.xside b{display:block;font-size:22px;font-weight:800;color:var(--ink);letter-spacing:-.02em}.xside span{display:block;font-size:13px;color:var(--mute);margin-top:2px}.xside s{opacity:.8}
+.xcore{display:flex;gap:9px;align-items:flex-start;margin-top:14px;font-size:16px;font-weight:600;line-height:1.35;color:var(--ink)}.xcore:empty{display:none}.xcore .i{width:20px;height:20px;flex:none;color:var(--sc);margin-top:1px}.xcore.warn .i{color:var(--warn)}
+.rstate .i{width:16px;height:16px;color:var(--mute)}.rs-off i{background:var(--mute)}
+.rmore summary .cnt{margin-left:auto;margin-right:14px;font-size:13px;color:var(--mute);font-weight:500}
+.xrows{list-style:none;padding:0;margin:14px 0 0}.xrows:empty{display:none}.xrows li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center;padding:9px 0}.xrows li+li{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.xrows .nm{font-weight:600}.xrows .sm{display:block;font-size:13px;color:var(--mute);margin-top:2px}.xrows .pr{font-weight:700;font-size:17px;white-space:nowrap}
+.ptline{display:flex;align-items:center;gap:12px;margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--soft)}.ptline>.i{width:24px;height:24px;flex:none;color:var(--sc)}
+.ptline .pm{flex:1;min-width:0}.ptline .pm b{font-size:16px}.ptline .pm span{display:block;font-size:13px;color:var(--mute);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptline .ptlines b{display:inline-block;padding:0 6px;border-radius:6px;background:color-mix(in srgb,var(--sc) 16%,transparent);color:var(--sc);font-size:12px;font-weight:700;margin-right:2px}
+.ptline .tag{flex:none;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:color-mix(in srgb,var(--mute) 16%,transparent);color:var(--mute)}.ptline .tag.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+#sec-commute .navlink{margin-top:14px}
+.xttl{font-size:24px;font-weight:800;line-height:1.2;letter-spacing:-.01em;margin-top:8px;color:var(--ink)}
+.xmeta{font-size:14px;color:var(--mute);margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.xmeta .locl{max-width:100%}
+.etlh{font-size:13px;font-weight:700;color:var(--mute);margin:20px 0 4px}
+.etl{list-style:none;margin:0;padding:0 0 0 16px;border-left:2px solid color-mix(in srgb,var(--sc) 28%,transparent)}
+.etl li{position:relative;display:grid;grid-template-columns:4.4em minmax(0,1fr);gap:10px;padding:6px 0;align-items:baseline}
+.etl li::before{content:'';position:absolute;left:-23px;top:11px;width:8px;height:8px;border-radius:50%;background:var(--card);border:2px solid var(--sc)}
+.etl li.fin::before{background:var(--sc)}
+.etl .t{font-weight:700;color:var(--sc);white-space:nowrap;font-size:14px}.tl .t small{font-weight:600;color:var(--mute)}
+.etl .tx{min-width:0}.etl .tx .s{display:block;font-size:13px;color:var(--mute);margin-top:1px}.etl .tx .s .locl{display:inline}
+.etl .k{font-size:12px;color:var(--mute);font-weight:500}
+#fType{display:none}.xbig sup.p9{font-size:.5em;vertical-align:.8em}.fspark{margin:8px 0 2px;font-size:13px;color:var(--mute)}.fspark svg{display:block;width:100%;height:44px;margin-top:4px}
+.xrows .late{color:var(--warn)}.xrows .bad{color:var(--bad)}.xrows .tm{font-weight:700;font-size:16px;margin-right:8px}
+.nhero{display:block;text-decoration:none;color:inherit;margin-top:2px}.nhero .xttl{font-size:22px}.nhero:hover .xttl{color:var(--acc)}
+.xnews{list-style:none;padding:0;margin:14px 0 0}.xnews li{padding:9px 0}.xnews li+li{border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.xnews a{display:block;text-decoration:none;font-weight:600;line-height:1.35;color:var(--ink)}.xnews a:hover{color:var(--acc)}.xnews .meta{font-size:12.5px;color:var(--mute);margin-top:3px}
+.ptline[hidden],.rnote[hidden]{display:none}
+.rhero{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px}.rwhen2{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--sc)}
 .rstate{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}.rstate i{width:8px;height:8px;border-radius:50%}.rs-ok i{background:var(--ok)}.rs-warn i{background:var(--warn)}.rs-bad i{background:var(--bad)}
 .rfeel{font-size:17px;color:var(--mute);margin-top:8px}.rfeel b{display:block;font-size:56px;line-height:1;font-weight:800;letter-spacing:-.04em;color:var(--ink);margin-top:2px}
 .rtop{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:6px}.rtop .rfeel{margin-top:0}
-.rwx{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;flex:none;margin-bottom:2px}.rwx svg{width:76px;height:76px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.18))}.rwx span{font-size:13px;font-weight:600;color:var(--mute);max-width:130px;line-height:1.25}
+.rwx{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;flex:none;margin-bottom:2px}.rwx svg{width:88px;height:88px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.18))}.rwx span{font-size:13px;font-weight:600;color:var(--mute);max-width:130px;line-height:1.25}
 .rstats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:16px}
 .rstats div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:14px;background:var(--soft);text-align:center;min-width:0}
 .rstats .i{width:20px;height:20px;color:var(--mute)}.rstats b{font-size:16px;font-weight:700;color:var(--ink);white-space:nowrap}.rstats small{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .rstats .hot .i{color:#f08a3c}.rstats .cold .i{color:#6fa8ff}.rstats .wet .i{color:#4f9bff}.rstats .wet b{color:#4f9bff}.rstats .gust .i{color:var(--warn)}.rstats .nite .i{color:#b9a5ff}.rstats .day .i{color:#f5b73b}
 .rkit{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:14px 8px;margin:22px 0 6px}
 .rkit div{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}.rkit .i{width:30px;height:30px;color:var(--c-run);stroke-width:1.6}.rkit span{font-size:12px;line-height:1.25;color:var(--ink)}
-.rnote{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14px;color:var(--mute)}.rnote .i{width:18px;height:18px;flex:none;color:var(--c-run)}.rnote.warn{color:var(--ink)}.rnote.warn .i{color:var(--warn)}
+.rnote{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14px;color:var(--mute)}.rnote .i{width:18px;height:18px;flex:none;color:var(--sc)}.rnote .binbs{flex:none}.rnote.warn .binbs+span{font-weight:600}.rnote.warn{color:var(--ink)}.rnote.warn .i{color:var(--warn)}
 .rplus{font-size:13px;color:var(--mute);margin-top:12px;line-height:1.45}
-.rmore{margin-top:20px;border-top:1px solid var(--line);padding-top:6px}.rmore summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:44px;font-weight:600;color:var(--c-run)}.rmore summary::-webkit-details-marker{display:none}
+.rmore{margin-top:20px;border-top:1px solid var(--line);padding-top:6px}.rmore summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:44px;font-weight:600;color:var(--sc)}.rmore summary::-webkit-details-marker{display:none}
 .rmore summary::after{content:'';width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-right:6px;transition:transform .2s}.rmore[open] summary::after{transform:rotate(-135deg)}
 .rmore .hint{font-size:12.5px;color:var(--mute);margin:12px 0 0}
 .statl{list-style:none;margin:6px 0 0;padding:0}.statl li{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}.statl li:first-child{border-top:0}
@@ -1236,7 +1270,7 @@ function renderCommute() {
   const RC = [acc, '#8a8f99', '#b3b8c2'];
   $('#cTitle').textContent = R.label;
   $('#cFlip span').textContent = flip ? 'Zurück zur Automatik' : (R.dir === 'home' ? 'Stattdessen: zur Arbeit' : 'Stattdessen: nach Hause');
-  $('#cTime').innerHTML = `${Math.round(b.sec/60)}<small> Min.</small>`;
+  $('#cTime').textContent = Math.round(b.sec/60);
   const lvl = b.delay > 600 ? 'b-bad' : b.delay > 180 ? 'b-warn' : 'b-ok';
   const stau = R.live ? (b.delay > 600 ? '+' + fmtDur(b.delay) + ' Stau' : b.delay > 90 ? '+' + fmtDur(b.delay) + ' Verkehr' : 'freie Fahrt') : 'ohne Live-Verkehr';
   $('#cFacts').innerHTML = [
@@ -1253,13 +1287,32 @@ function renderCommute() {
   } else tip = `Jetzt los = zu Hause um ${hm(new Date(+now + b.sec*1000))} Uhr.`;
   $('#cTip').textContent = tip;
   D.route.tipText = tip;
+  { const min = Math.round(b.sec / 60), arrT = new Date(+now + b.sec * 1000), km = (b.len / 1000).toFixed(1).replace('.', ',');
+    let lbl, big, side2 = `${km} km`;
+    if (R.arriveAt) { const dep = b.dep && !isNaN(b.dep) ? b.dep : new Date(+R.arriveAt - b.sec * 1000); lbl = 'losfahren um'; big = hm(dep); side2 = `an ${hm(R.arriveAt)} · ${km} km`; }
+    else if (R.dir === 'work') { const at = arrivalFor(now).at, latest = new Date(+at - b.sec * 1000);
+      if (latest > now) { lbl = 'spätestens losfahren um'; big = hm(latest); side2 = `an ${hm(at)} · ${km} km`; }
+      else { lbl = `${hm(at)} nicht mehr zu schaffen – Ankunft ca.`; big = hm(arrT); } }
+    else { lbl = 'jetzt los · zu Hause um'; big = hm(arrT); }
+    const st = !R.live ? 'off' : b.delay > 600 ? 'bad' : b.delay > 180 ? 'warn' : 'ok';
+    $('#cWhen').textContent = 'Mit dem Auto';
+    $('#cState').className = 'rstate rs-' + st; $('#cState').innerHTML = `<i></i>${esc(stau)}`;
+    $('#cLbl').textContent = lbl; $('#cBig').textContent = big;
+    $('#cSide').innerHTML = `<b>${min} Min.</b><span>${side2}</span>`;
+    const why = arrivalFor(R.arriveAt || now).why;
+    $('#cWhy').hidden = !why; $('#cWhy').innerHTML = why ? `<svg class="i"><use href="#i-cal"/></svg><span>${esc(why)}</span>` : '';
+    $('#cSrc').textContent = R.src ? `Fahrzeit mit Live-Verkehr von ${R.src}.` : 'Fahrzeit ohne Live-Verkehr (OpenStreetMap).';
+    const pt = D.pt;
+    $('#cPT').hidden = !pt;
+    if (pt) { const d = pt.min - min;
+      $('#cPT').innerHTML = `<svg class="i"><use href="#i-train"/></svg><span class="pm"><b>Bus &amp; Bahn ${pt.min} Min.</b><span>ab ${hm(pt.dep)} · an ${hm(pt.arr)} · ${pt.changes ? pt.changes + '× umsteigen' : 'direkt'}${pt.lines.length ? ' · <span class="ptlines">' + pt.lines.map(l => `<b>${esc(l)}</b>`).join('') + '</span>' : ''}</span></span><span class="tag${d < 0 ? ' ok' : ''}">${d < 0 ? `${-d} Min. schneller` : d === 0 ? 'gleich schnell' : `+${d} Min.`}</span>`; } }
   { const arr = arrivalFor(R.arriveAt || now); D.route.why = arr.why || ''; D.route.whyEv = arr.ev || null;
     D.route.leave = R.arriveAt ? (b.dep && !isNaN(b.dep) ? b.dep : new Date(+R.arriveAt - b.sec * 1000)) : R.dir === 'work' ? new Date(+arr.at - b.sec * 1000) : null; }
   scheduleBoard();
   setTile('tc', R.label.replace('Weg zur Arbeit', 'Zur Arbeit'), `${Math.round(b.sec/60)} Min.`, stau);
   peek('commute', `${Math.round(b.sec/60)} Min. · ${stau}`);
   $('#cAlts').innerHTML = R.routes.map((r, i) => `<li class="row"><span><span class="dot" style="background:${RC[i]}"></span>${i ? `Alternative ${i} <span class="mute">(+${Math.round((r.sec - b.sec)/60)} Min.)</span>` : 'Schnellste Route'}</span><span class="nowrap">${Math.round(r.sec/60)} Min. · ${(r.len/1000).toFixed(0)} km</span></li>`).join('') +
-    (D.pt ? `<li class="row ptrow"><span class="ptl"><span class="pt1"><svg class="i"><use href="#i-train"/></svg>Bus &amp; Bahn</span><span class="pt2">ab ${hm(D.pt.dep)} · an ${hm(D.pt.arr)}${D.pt.changes ? ` · ${D.pt.changes}× umsteigen` : ' · direkt'}</span><span class="ptlines">${D.pt.lines.map(l => `<b>${esc(l)}</b>`).join('<i>›</i>')}</span></span><span class="nowrap ptmin">${D.pt.min} Min.</span></li>` : '');
+    ('' && D.pt ? `<li class="row ptrow"><span class="ptl"><span class="pt1"><svg class="i"><use href="#i-train"/></svg>Bus &amp; Bahn</span><span class="pt2">ab ${hm(D.pt.dep)} · an ${hm(D.pt.arr)}${D.pt.changes ? ` · ${D.pt.changes}× umsteigen` : ' · direkt'}</span><span class="ptlines">${D.pt.lines.map(l => `<b>${esc(l)}</b>`).join('<i>›</i>')}</span></span><span class="nowrap ptmin">${D.pt.min} Min.</span></li>` : '');
   D.ptHint = D.pt && R.live && (D.pt.min <= Math.round(b.sec / 60) + 3 || (b.delay > 600 && D.pt.min <= Math.round(b.sec / 60) + 10)) && !D.pt.late
     ? (D.pt.min < Math.round(b.sec / 60) ? `Bus & Bahn heute schneller: ${D.pt.min} Min., ab ${hm(D.pt.dep)}` : `Bus & Bahn heute fast gleich schnell: ${D.pt.min} Min., ab ${hm(D.pt.dep)}`) : '';
   $('#cNav').href = `https://www.google.com/maps/dir/?api=1&origin=${R.from.lat},${R.from.lon}&destination=${R.to.lat},${R.to.lon}&travelmode=driving`;
@@ -1289,7 +1342,7 @@ async function loadIncidents(pts) {
     const near = c => sample.some(p => Math.hypot((p[0] - c[1]) * 111, (p[1] - c[0]) * 73) < .3);
     const inc = (j.incidents || []).filter(i => { const g = i.geometry; return (g.type === 'Point' ? [g.coordinates] : g.coordinates).some(near); })
       .sort((a, b) => (b.properties.magnitudeOfDelay || 0) - (a.properties.magnitudeOfDelay || 0)).slice(0, 6);
-    D.inc = inc; scheduleBoard();
+    D.inc = inc; scheduleBoard(); $('#cIncN').textContent = inc.length ? inc.length : '';
     $('#cInc').innerHTML = inc.length ? inc.map(i => { const p = i.properties;
       return `<li><strong>${esc(ICAT[p.iconCategory] || 'Meldung')}${p.roadNumbers?.length ? ' · ' + esc(p.roadNumbers.join(', ')) : ''}</strong>${p.delay ? ` <span class="badge b-warn">+${fmtDur(p.delay)}</span>` : ''}<br><span class="small mute">${esc(p.events?.[0]?.description || '')}${p.from ? ' – ' + esc(p.from) + ' → ' + esc(p.to) : ''}</span></li>`; }).join('')
       : '<li class="mute">Keine Meldungen auf der Strecke.</li>';
@@ -1409,9 +1462,9 @@ function renderWeather() {
   const w = D.weather, c = w.current, d = w.daily, now = new Date(), m = mode(), late = m === 'abend' || m === 'nacht';
   const H = hourly(), hrs = H.filter(x => x.t >= new Date(now - 3600e3)).slice(0, 13);
   const cond = condText(c.weather_code, c.temperature_2m);
-  $('#wNow').innerHTML = `${wIcon(c.weather_code, !c.is_day)}
-    <div class="wt"><b>${Math.round(c.temperature_2m)}°</b><span>${esc(cond)}</span></div>
-    <div class="wmeta">Gefühlt ${Math.round(c.apparent_temperature)}° · Wind ${Math.round(c.wind_speed_10m)} km/h · Sonne ${hm(parseLocal(d.sunrise[0]))}–${hm(parseLocal(d.sunset[0]))}</div>`;
+  const wPlace = D.wxPlace?.name && D.wxPlace.name !== 'Zuhause' ? D.wxPlace.name : '';
+  $('#wNow').innerHTML = `<div class="rhero"><span class="rwhen2">Jetzt</span><span class="rstate"><svg class="i"><use href="#i-sunrise"/></svg>${hm(parseLocal(d.sunrise[0]))}&nbsp; <svg class="i"><use href="#i-sunset"/></svg>${hm(parseLocal(d.sunset[0]))}</span></div>
+    <div class="rtop"><div><div class="xbig">${Math.round(c.temperature_2m)}°</div><div class="xlbl">${esc(cond)}</div></div><div class="rwx">${wIcon(c.weather_code, !c.is_day)}</div></div>`;
   // Kernaussage: was passiert in den nächsten Stunden?
   const next = hrs.slice(0, 12), kindOf = x => precipKind(x.code, x.temp);
   let focus;
@@ -1428,13 +1481,21 @@ function renderWeather() {
   const ice = H.filter(x => x.t >= now && x.t < new Date(+now + 18*36e5)).some((x, i, a) => x.temp <= 1 && (wetH(x) || (a[i-1] && wetH(a[i-1]))));
   if (ice) focus += ' Glättegefahr!';
   else if (d.temperature_2m_min[late ? 1 : 0] <= 0) focus += late ? ' Morgen früh Frost – Scheiben kratzen.' : ' Frost – Scheiben ggf. kratzen.';
-  $('#wNote').className = 'focus' + (ice ? ' warn' : '');
-  $('#wNote').innerHTML = `<svg class="i"><use href="#${ice ? 'i-warn' : 'i-sun'}"/></svg><span>${esc(focus)}</span>`;
+  $('#wNote').className = 'xcore' + (ice ? ' warn' : '');
+  const wetSoon = (late ? H.filter(x => ymd(x.t) === ymd(addDays(now, 1))) : next).some(wetH);
+  $('#wNote').innerHTML = `<svg class="i"><use href="#${ice ? 'i-warn' : wetSoon ? 'i-drop' : 'i-sun'}"/></svg><span>${esc(focus)}</span>`;
+  { const pmax = Math.max(0, ...next.map(x => x.pp)), uv = Math.round(d.uv_index_max?.[0] ?? 0), uvc = uv <= 2 ? '#2fbf71' : uv <= 5 ? '#f2c12e' : uv <= 7 ? '#f08a24' : '#e5484d';
+    const snowy = next.some(x => wetH(x) && (isSnow(x.code) || x.temp <= 1));
+    $('#wStats').innerHTML = `<div class="${c.apparent_temperature <= 0 ? 'cold' : c.apparent_temperature >= 25 ? 'hot' : ''}"><svg class="i"><use href="#i-therm"/></svg><b>${Math.round(c.apparent_temperature)}°</b><small>gefühlt</small></div>
+      <div class="${pmax >= 50 ? 'wet' : ''}"><svg class="i"><use href="#${snowy ? 'i-flake' : 'i-drop'}"/></svg><b>${pmax} %</b><small>nächste 12 h</small></div>
+      <div class="${c.wind_speed_10m >= 25 ? 'gust' : ''}"><svg class="i"><use href="#i-wind"/></svg><b>${Math.round(c.wind_speed_10m)}</b><small>km/h Wind</small></div>
+      <div><svg class="i" style="color:${uvc}"><use href="#i-sun"/></svg><b>UV ${uv}</b><small>${uv <= 2 ? 'niedrig' : uv <= 5 ? 'mäßig' : uv <= 7 ? 'hoch' : 'sehr hoch'}</small></div>`; }
   D.wNote = focus;
-  $('#wHours').innerHTML = hrs.map((x, i) => `<div class="hcell${i === 0 ? ' now' : ''}"><div class="h">${i === 0 ? 'Jetzt' : p2(x.t.getHours())}</div>${wIcon(x.code, !x.day)}<div class="t">${Math.round(x.temp)}°</div><div class="pb" title="${x.pp} % Niederschlag"><i style="width:${x.pp}%;${isSnow(x.code) || x.temp <= 1 ? 'background:#9cc4ff' : ''}"></i></div></div>`).join('');
-  const di = late ? [1, 2, 3] : [0, 1, 2];
-  $('#wDays').innerHTML = di.map(i => { const dt = parseLocal(d.time[i]);
-    return `<div class="day"><span class="n">${i === 0 ? 'Heute' : i === 1 ? 'Morgen' : WD[dt.getDay()]}</span>${wIcon(d.weather_code[i])}<span class="t">${Math.round(d.temperature_2m_max[i])}° <span>/ ${Math.round(d.temperature_2m_min[i])}°</span></span><span class="r">${d.precipitation_probability_max[i]} % · ${esc(condText(d.weather_code[i], d.temperature_2m_max[i]))}</span></div>`; }).join('');
+  $('#wHours').innerHTML = hrs.map((x, i) => `<div class="hcell${i === 0 ? ' now' : ''}"><div class="h">${i === 0 ? 'Jetzt' : p2(x.t.getHours())}</div>${wIcon(x.code, !x.day)}<div class="t">${Math.round(x.temp)}°</div><div class="pb" title="${x.pp} % Niederschlag"><i style="width:${x.pp}%;${isSnow(x.code) || x.temp <= 1 ? 'background:#9cc4ff' : ''}"></i></div><div class="pp">${x.pp >= 30 ? x.pp + '%' : ''}</div></div>`).join('');
+  const di = d.time.map((_, i) => i).filter(i => i >= (late ? 1 : 0)).slice(0, 7);
+  const tLo = Math.min(...di.map(i => d.temperature_2m_min[i])), tHi = Math.max(...di.map(i => d.temperature_2m_max[i])), span = Math.max(1, tHi - tLo);
+  $('#wDays').innerHTML = di.map(i => { const dt = parseLocal(d.time[i]), lo = d.temperature_2m_min[i], hi = d.temperature_2m_max[i], pp = d.precipitation_probability_max[i];
+    return `<div class="wdr" title="${esc(condText(d.weather_code[i], hi))}"><span class="n">${i === 0 ? 'Heute' : i === 1 ? 'Morgen' : WD[dt.getDay()] + ' ' + dt.getDate() + '.'}</span>${wIcon(d.weather_code[i])}<span class="p">${pp >= 20 ? pp + ' %' : ''}</span><span class="lo">${Math.round(lo)}°</span><span class="bar"><i style="left:${((lo - tLo) / span * 100).toFixed(1)}%;right:${((tHi - hi) / span * 100).toFixed(1)}%"></i></span><span class="hi">${Math.round(hi)}°</span></div>`; }).join('');
   if (late) setTile('tw', null, `${Math.round(d.temperature_2m_min[1])}° / ${Math.round(d.temperature_2m_max[1])}°`, 'Morgen: ' + condText(d.weather_code[1], d.temperature_2m_max[1]));
   else setTile('tw', null, `${Math.round(c.temperature_2m)}°`, focus);
   peek('weather', `${late ? '' : Math.round(c.temperature_2m) + '° · '}${focus}`);
@@ -1680,8 +1741,9 @@ function renderEvents() {
   const now = new Date(), today = dayStart(now), tom = addDays(today, 1), m = mode(), late = m === 'abend' || m === 'nacht';
   const dl = d => ymd(d) === ymd(today) ? 'Heute' : ymd(d) === ymd(tom) ? 'Morgen' : `${WD[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.`;
   const waste = D.events.filter(e => e.kind === 'muell' && e.start >= today).slice(0, 3);
-  $('#eWaste').innerHTML = waste.map((e, wi) => { const t = dl(e.start), urgent = (t === 'Morgen' && late) || (t === 'Heute' && m === 'morgen');
-    return `<div class="waste ${urgent ? 'now' : ''}${wi > 0 ? ' more' : ''}">${binBadge(e.title)}<span><strong>${t}:</strong> ${esc(e.title)}${t === 'Morgen' && late ? ' – heute Abend rausstellen' : ''}</span></div>`; }).join('');
+  { const e = waste[0];
+    $('#eWaste').innerHTML = e ? (() => { const t = dl(e.start), urgent = (t === 'Morgen' && late) || (t === 'Heute' && m === 'morgen');
+      return `<div class="rnote${urgent ? ' warn' : ''}">${binBadge(e.title)}<span><b>${t === 'Heute' || t === 'Morgen' ? t : t}:</b> ${esc(e.title)}${t === 'Morgen' && late ? ' – heute Abend rausstellen' : ''}</span></div>`; })() : ''; }
   if (waste[0]) setTile('tx', 'Abfuhr', dl(waste[0].start), waste[0].title);
   else { const f = D.events.find(e => e.kind === 'feiertag' || e.kind === 'ferien'); setTile('tx', f ? KIND[f.kind] : 'Abfuhr', f ? dl(f.start) : '–', f ? f.title : 'Abfuhrkalender eintragen'); }
   const rest = D.events.filter(e => e.kind !== 'muell' && evLive(e, now));
@@ -1691,18 +1753,27 @@ function renderEvents() {
   const wUrg = waste.find(e => (dl(e.start) === 'Morgen' && late) || dl(e.start) === 'Heute');
   peek('events', wUrg ? `${dl(wUrg.start)}: ${wUrg.title}` : nextE ? `${nextE.allDay ? dl(nextE.start) : dl(nextE.start) + ' ' + hm(nextE.start)} · ${nextE.title}` : 'Keine Termine');
   setTile('te', nextE && dl(nextE.start) === 'Morgen' ? 'Morgen' : nextE && dl(nextE.start) === 'Heute' ? 'Heute' : 'Nächster Termin', nextE ? (nextE.allDay ? (['Heute', 'Morgen'].includes(dl(nextE.start)) ? 'ganztags' : dl(nextE.start)) : (['Heute', 'Morgen'].includes(dl(nextE.start)) ? '' : dl(nextE.start) + ' ') + hm(nextE.start) + ' Uhr') : 'frei', nextE ? nextE.title : 'Keine Termine');
-  const groups = late ? [['Morgen', 1, 2], ['Nächste Tage', 2, 8]] : [['Heute', 0, 1], ['Morgen', 1, 2], ['Nächste Tage', 2, 8]];
-  const html = groups.map(([name, a, b]) => {
-    const items = rest.filter(e => e.start >= addDays(today, a) && e.start < addDays(today, b)).slice(0, 8);
-    // kompakt: Heute/Morgen mit max. 3 Einträgen, „Nächste Tage“ nur ausführlich
-    const extra = name === 'Nächste Tage' ? ' more' : '';
-    if (!items.length) return extra ? '' : `<div class="grp">${name}</div><p class="mute" style="margin:4px 0">Keine Termine.</p>`;
-    return `<div class="grp${extra}">${name}</div><ul class="list${extra}">${items.map((e, ii) => { const same = b > 2 && ii > 0 && ymd(items[ii - 1].start) === ymd(e.start); return `<li class="ev${ii > 2 ? ' more' : ''}${same ? ' same' : ''}"><span class="t">${b > 2 ? `${same ? '' : `<span class="d">${WD[e.start.getDay()]} ${e.start.getDate()}.</span>`}${e.allDay ? (same ? '<small>ganztags</small>' : '') : `<small>${hm(e.start)}</small>`}` : e.allDay ? 'ganztags' : hm(e.start)}</span><span>${esc(e.title)}${e.loc ? `<br><span class="small mute">${locLink(e.loc)}</span>` : ''}${KIND[e.kind] || e.cal ? ` <span class="badge b-acc">${esc(KIND[e.kind] || e.cal)}</span>` : ''}</span></li>`; }).join('')}</ul>`;
-  }).join('');
-  $('#eList').innerHTML = html || '<p class="mute">Keine Termine in den nächsten Tagen.</p>';
+  // Fokus: der nächste Termin groß, der Rest von heute/morgen als Zeitleiste, die nächsten Tage zugeklappt
+  const kindTxt = e => KIND[e.kind] || e.cal || '';
+  const row = (e, showDay) => `<li${e.end && e.end < now ? ' class="fin"' : ''}><span class="t">${e.allDay ? '<small>ganztags</small>' : hm(e.start)}</span><span class="tx">${esc(e.title)}${kindTxt(e) ? ` <span class="k">· ${esc(kindTxt(e))}</span>` : ''}${e.loc ? `<span class="s">${locLink(e.loc)}</span>` : ''}</span></li>`;
+  const byDay = list => { const out = []; list.forEach(e => { const k = ymd(e.start); let g = out.find(x => x.k === k); if (!g) out.push(g = {k, d: e.start, items: []}); g.items.push(e); }); return out; };
+  const hero = cand.find(e => !e.allDay && (e.kind === 'kal' || e.kind === 'geb')) || nextE;
+  if (hero) {
+    const mins = Math.round((hero.start - now) / 60e3), running = !hero.allDay && hero.start <= now && (!hero.end || hero.end > now);
+    const cd = running ? 'läuft gerade' : hero.allDay || mins < 0 ? '' : mins < 60 ? `in ${mins} Min.` : mins < 12 * 60 ? `in ${Math.floor(mins / 60)} Std.${mins % 60 >= 10 ? ' ' + (mins % 60) + ' Min.' : ''}` : '';
+    $('#eHero').innerHTML = `<div class="rhero"><span class="rwhen2">${esc(dl(hero.start))} · ${hero.allDay ? 'ganztags' : hm(hero.start) + (hero.end && !hero.allDay ? '–' + hm(hero.end) : '')}</span>${cd ? `<span class="rstate rs-${running || mins < 60 ? 'warn' : 'ok'}"><i></i>${cd}</span>` : ''}</div>
+      <div class="xttl">${esc(hero.title)}</div>
+      ${hero.loc || kindTxt(hero) ? `<div class="xmeta">${hero.loc ? `<span class="locl">${locLink(hero.loc)}</span>` : ''}${kindTxt(hero) ? `<span>${esc(kindTxt(hero))}</span>` : ''}</div>` : ''}`;
+  } else $('#eHero').innerHTML = `<div class="rhero"><span class="rwhen2">${late ? 'Morgen' : 'Heute & morgen'}</span></div><div class="xttl">Keine Termine</div>`;
+  const near = rest.filter(e => e !== hero && e.start < addDays(today, 2) && (late ? e.start >= tom : true));
+  $('#eList').innerHTML = byDay(near).map(g => `<div class="etlh">${dl(g.d)}</div><ul class="etl">${g.items.slice(0, 8).map(e => row(e)).join('')}</ul>`).join('');
+  const far = rest.filter(e => e !== hero && e.start >= addDays(today, 2) && e.start < addDays(today, 8));
+  $('#eNext').innerHTML = far.length ? byDay(far).map(g => `<div class="etlh">${dl(g.d)}</div><ul class="etl">${g.items.slice(0, 8).map(e => row(e)).join('')}</ul>`).join('') : '<p class="mute">Keine weiteren Termine diese Woche.</p>';
+  $('#eNextN').textContent = far.length || '';
   const grp = []; (D.evt || []).forEach(e => { const g = grp.find(x => x.title === e.title); if (g) g.more.push(e); else grp.push({...e, more: []}); });
   const ev2 = grp.slice(0, 8);
-  $('#eEvt').innerHTML = ev2.length ? `<div class="grp">Veranstaltungen in der Nähe</div><ul class="list">${ev2.map(e => `<li class="ev"><span class="t">${e.start ? `${WD[e.start.getDay()]} ${e.start.getDate()}.` : '•'}</span><span>${e.link && /^https?:/.test(e.link) ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.title)}</a>` : esc(e.title)}${e.start && !e.allDay ? ` <span class="small mute">${hm(e.start)} Uhr</span>` : ''}${e.more?.length ? ` <span class="small mute">· auch ${e.more.map(m => `${WD[m.start.getDay()]} ${m.start.getDate()}.`).join(', ')}</span>` : ''}${e.loc || e.cat ? `<br><span class="small mute">${e.loc ? locLink(e.loc, e.cat) : esc(e.cat)}</span>` : ''} <span class="badge b-acc">${esc(e.src)}</span></span></li>`).join('')}</ul>` : '';
+  $('#eEvtF').hidden = !ev2.length; $('#eEvtN').textContent = ev2.length || '';
+  $('#eEvt').innerHTML = ev2.length ? `<ul class="etl" style="margin-top:6px">${ev2.map(e => `<li><span class="t">${e.start ? `${WD[e.start.getDay()]} ${e.start.getDate()}.` : '•'}</span><span class="tx">${e.link && /^https?:/.test(e.link) ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.title)}</a>` : esc(e.title)}${e.start && !e.allDay ? ` <span class="small mute">${hm(e.start)} Uhr</span>` : ''}${e.more?.length ? ` <span class="small mute">· auch ${e.more.map(m => `${WD[m.start.getDay()]} ${m.start.getDate()}.`).join(', ')}</span>` : ''}${e.loc || e.cat ? `<span class="s">${e.loc ? locLink(e.loc, e.cat) : esc(e.cat)}</span>` : ''}</span></li>`).join('')}</ul>` : '';
   buildChecklist();
 }
 
@@ -1801,8 +1872,13 @@ function renderNews() {
   const all = (D.news?.[nTab] || []).filter(i => i.title && !seen.has(i.title) && seen.add(i.title)).sort((a, b) => b.date - a.date).slice(0, 12);
   const items = all; scheduleBoard();
   peek('news', all[0] ? all[0].title : 'Keine Meldungen');
-  $('#nList').innerHTML = items.length ? items.map(i => `<li><a href="${esc(/^https?:/.test(i.link) ? i.link : '#')}" target="_blank" rel="noopener">${esc(i.title)}</a><div class="meta"><span class="src">${esc(i.src)}</span><span>${esc(ago(i.date))}</span></div></li>`).join('') : `<li class="mute">Keine Meldungen aus den letzten ${+S.newsAge || 7} Tagen.</li>`;
-  $('#nMore').innerHTML = items.length < all.length ? `<button class="ghost" id="nMoreBtn">${all.length - items.length} weitere Meldungen</button>` : '';
+  const href = i => esc(/^https?:/.test(i.link) ? i.link : '#');
+  const li = i => `<li><a href="${href(i)}" target="_blank" rel="noopener">${esc(i.title)}</a><div class="meta">${esc(i.src)} · ${esc(ago(i.date))}</div></li>`;
+  const h = items[0];
+  $('#nHero').innerHTML = h ? `<a class="nhero" href="${href(h)}" target="_blank" rel="noopener"><span class="rwhen2">${esc(h.src)} · ${esc(ago(h.date))}</span><div class="xttl">${esc(h.title)}</div></a>` : '';
+  $('#nList').innerHTML = items.length ? items.slice(1, 6).map(li).join('') : `<li class="mute">Keine Meldungen aus den letzten ${+S.newsAge || 7} Tagen.</li>`;
+  $('#nRest').innerHTML = items.slice(6).map(li).join(''); $('#nRestF').hidden = items.length <= 6; $('#nRestN').textContent = items.length > 6 ? items.length - 6 : '';
+  $('#nMore').innerHTML = '';
 }
 
 /* ---------- S-Bahn (VGN-Fahrplanauskunft EFA – deckt auch Bahnhöfe außerhalb Nürnbergs ab) ---------- */
@@ -1872,11 +1948,15 @@ async function loadTransit() {
   const f = re ? list.filter(d => re.test(core(d.dest)) && !(reOpp && reOpp.test(core(d.dest)))) : list;
   if (f.length) list = f;
   list = list.filter(d => d.real > Date.now() - 60e3).sort((a, b) => a.real - b.real).slice(0, 6);
-  $('#tList').innerHTML = list.length ? list.map(d => { const inMin = Math.max(0, Math.round((d.real - Date.now()) / 60000));
-    const st = d.cancelled ? '<span class="badge b-bad">fällt aus</span>' : d.del === null ? '<span class="badge b-acc">Fahrplan</span>' : d.del > 0 ? `<span class="badge ${d.del > 5 ? 'b-bad' : 'b-warn'}">+${d.del} Min.</span>` : '<span class="badge b-ok">pünktlich</span>';
-    const time = d.del > 0 && !d.cancelled ? `<span class="dt">${hm(d.real)}<s>${hm(d.plan)}</s></span>` : `<span class="dt">${hm(d.plan)}</span>`;
-    return `<li class="dep">${time}<span class="dd"><strong>${esc(d.line)} nach ${esc(d.dest)}</strong><span class="small mute">${d.cancelled ? 'Zug fällt aus' : inMin === 0 ? 'jetzt' : 'in ' + inMin + ' Min.'}${d.gl ? ' · Gleis ' + esc(d.gl) : ''}</span></span>${st}</li>`; }).join('')
-    : `<li class="mute">Keine passenden Abfahrten gefunden. Linien und Richtung lassen sich in den Einstellungen ändern.</li>`;
+  const inM = d => Math.max(0, Math.round((d.real - Date.now()) / 60000));
+  const stTxt = d => d.cancelled ? ['bad', 'fällt aus'] : d.del === null ? ['off', 'nur Fahrplan'] : d.del > 5 ? ['bad', `+${d.del} Min.`] : d.del > 0 ? ['warn', `+${d.del} Min.`] : ['ok', 'pünktlich'];
+  const tRow = d => { const [c, t] = stTxt(d); return `<li><span><span class="tm${d.cancelled ? ' bad' : d.del > 0 ? ' late' : ''}">${hm(d.real)}</span><span class="nm">${esc(d.line)}</span> <span class="mute">${esc(d.dest)}</span></span><span class="small ${c === 'bad' ? 'bad' : c === 'warn' ? 'late' : 'mute'}">${d.cancelled ? t : `in ${inM(d) >= 60 ? Math.floor(inM(d) / 60) + ' Std.' : inM(d) + ' Min.'}${d.del > 0 ? ' · ' + t : ''}`}</span></li>`; };
+  if (list.length) { const d = list[0], [c, t] = stTxt(d), m0 = inM(d);
+    $('#tHero').innerHTML = `<div class="rhero"><span class="rwhen2">${back ? 'Richtung Zuhause' : 'Richtung Arbeit'}${stop ? ' · ab ' + esc(stop) : ''}</span><span class="rstate rs-${c}"><i></i>${t}</span></div>
+      <div class="rtop"><div><div class="xlbl">${esc(d.line)} nach ${esc(d.dest)}</div><div class="xbig">${d.cancelled ? 'fällt aus' : m0 === 0 ? 'jetzt' : m0 >= 60 ? hm(d.real) : `${m0}<small>Min.</small>`}</div></div><div class="xside"><b>${m0 >= 60 ? `in ${Math.floor(m0 / 60)} Std.` : hm(d.real)}</b><span>${d.del > 0 ? `statt <s>${hm(d.plan)}</s>` : 'Abfahrt'}${d.gl ? ' · Gleis ' + esc(d.gl) : ''}</span></div></div>`;
+  } else $('#tHero').innerHTML = '<p class="mute">Keine passenden Abfahrten gefunden. Linien und Richtung lassen sich in den Einstellungen ändern.</p>';
+  $('#tList').innerHTML = list.slice(1, 4).map(tRow).join('');
+  $('#tMore').innerHTML = list.slice(4).map(tRow).join('') || '<li class="mute">Keine weiteren Abfahrten.</li>';
   $('#tSrc').textContent = src;
   D.transit = {list, src, stop, back}; scheduleBoard();
   $('#tSrc').style.color = src.startsWith('Nur Fahrplan') ? 'var(--warn)' : '';
@@ -1896,9 +1976,13 @@ function fuelTip(best) {
   const avg = past.length >= 3 ? past.reduce((a, b) => a + b, 0) / past.length : null;
   const diff = avg != null ? Math.round((best.price - avg) * 100) : null;
   const mins = new Date().getHours() * 60 + new Date().getMinutes();
-  const time = mins < 12 * 60 ? 'Gute Tankzeit: Vor 12 Uhr ist Sprit meist am günstigsten.' : mins < 17 * 60 + 30 ? 'Gerade eher teuer: Um 12 Uhr steigen die Preise, ab etwa 17:30 Uhr wird es wieder günstiger.' : 'Okay: Abends liegt der Preis meist unter dem Tagesschnitt – am günstigsten ist es morgen Vormittag.';
-  const trend = diff == null ? ' Dein Preisverlauf wird gerade aufgebaut.' : diff <= -3 ? ` ${-diff} Cent unter deinem Schnitt der letzten Tage – tanken lohnt sich.` : diff >= 3 ? ` ${diff} Cent über deinem Schnitt – wenn möglich warten.` : ' Preis liegt im üblichen Rahmen.';
-  el.textContent = time + trend;
+  const time = mins < 12 * 60 ? 'Vor 12 Uhr ist Sprit meist am günstigsten.' : mins < 17 * 60 + 30 ? 'Gerade eher teuer – ab etwa 17:30 Uhr wird es günstiger.' : 'Abends meist unter dem Tagesschnitt.';
+  const trend = diff == null ? '' : diff <= -3 ? ` ${-diff} ct unter deinem Schnitt.` : diff >= 3 ? ` ${diff} ct über deinem Schnitt.` : '';
+  el.innerHTML = `<svg class="i"><use href="#i-sun"/></svg><span>${esc(time + trend)}</span>`;
+  const pts = days.map(k => hist[k]);
+  $('#fSpark').innerHTML = pts.length >= 3 ? (() => { const lo = Math.min(...pts), hi = Math.max(...pts), r = Math.max(.005, hi - lo);
+    const d = pts.map((v, i) => `${i ? 'L' : 'M'}${(i / (pts.length - 1) * 300).toFixed(1)} ${(38 - (v - lo) / r * 32).toFixed(1)}`).join(' ');
+    return `<div class="fspark">Dein Tiefstpreis der letzten ${pts.length} Tage · ${priceTxt(lo)} bis ${priceTxt(hi)}<svg viewBox="0 0 300 44" preserveAspectRatio="none"><path d="${d} V44 H0Z" fill="var(--sc)" opacity=".14"/><path d="${d}" fill="none" stroke="var(--sc)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg></div>`; })() : '';
   return {good: (diff != null && diff <= -3) && (mins < 12 * 60 || mins >= 17 * 60 + 30), diff, avg};
 }
 // Spritpreis wie an der Zapfsäule: 1,79⁹ € (letzte Ziffer hochgestellt) – als Text für Vorlesen/Hinweise: „1,799 €“
@@ -1927,8 +2011,17 @@ async function loadFuel() {
     D.fuelBest = best; D.fuelTip = fuelTip(best); buildChecklist();
     const grp = res.find(([n]) => n === near); D.fuelNear = near;
     D.fuelHere = grp ? (grp[1].stations || []).filter(s => s.isOpen && s.price).sort((a, b) => S.fuelSort === 'dist' ? a.dist - b.dist : a.price - b.price)[0] || null : null;
-    $('#fList').innerHTML = res.map(([n, j]) => `<div class="grp">${n}</div><ul class="list">${(j.stations || []).filter(s => s.isOpen && s.price).slice(0, 3).map(s =>
-      `<li class="row"><span>${esc(s.brand || s.name)}<br><span class="small mute fline"><a class="maplink" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.brand || s.name}, ${tCase(s.street)} ${(s.houseNumber || '').trim()}, ${s.postCode || ''} ${tCase(s.place)}`)}" target="_blank" rel="noopener"><svg class="i"><use href="#i-pin"/></svg><span class="ftx">${esc(tCase(s.street))} ${esc((s.houseNumber || '').trim())}, ${esc(tCase(s.place))}</span></a><span class="fdist">· ${esc(String(s.dist).replace('.', ','))} km</span></span></span><strong class="nowrap fprice">${priceHtml(s.price)}</strong></li>`).join('') || '<li class="mute">Keine geöffnete Tankstelle gefunden.</li>'}</ul>`).join('');
+    const open = j => (j.stations || []).filter(s => s.isOpen && s.price);
+    const mapsQ = s => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.brand || s.name}, ${tCase(s.street)} ${(s.houseNumber || '').trim()}, ${s.postCode || ''} ${tCase(s.place)}`)}`;
+    const addr = s => `<a class="maplink" href="${mapsQ(s)}" target="_blank" rel="noopener"><svg class="i"><use href="#i-pin"/></svg><span class="ftx">${esc(tCase(s.street))} ${esc((s.houseNumber || '').trim())}</span></a><span class="fdist">· ${esc(String(s.dist).replace('.', ','))} km</span>`;
+    const ng = grp ? open(grp[1]).sort((a, b) => a.price - b.price) : [], h = ng[0];
+    const ft = {e5: 'Super E5', e10: 'Super E10', diesel: 'Diesel'}[S.fuel], ti = D.fuelTip;
+    $('#fHero').innerHTML = h ? `<div class="rhero"><span class="rwhen2">${ft} · ${near === 'Hier' ? 'hier' : near.replace('Nahe ', 'nahe ')}</span>${ti?.diff != null ? `<span class="rstate rs-${ti.diff <= -3 ? 'ok' : ti.diff >= 3 ? 'bad' : 'warn'}"><i></i>${ti.diff <= -3 ? 'günstig gerade' : ti.diff >= 3 ? 'eher teuer' : 'üblicher Preis'}</span>` : ''}</div>
+      <div class="xlbl" style="margin-top:6px">am günstigsten</div><div class="xbig">${priceHtml(h.price)}</div>
+      <div class="xmeta"><b style="color:var(--ink)">${esc(tCase(h.brand || h.name))}</b><span class="fline">${addr(h)}</span></div>` : '<p class="mute">Keine geöffnete Tankstelle in der Nähe.</p>';
+    $('#fTop').innerHTML = ng.slice(1, 3).map(s => `<li><span><span class="nm">${esc(tCase(s.brand || s.name))}</span><span class="sm fline">${addr(s)}</span></span><span class="pr">${priceHtml(s.price)}</span></li>`).join('');
+    $('#fList').innerHTML = res.map(([n, j]) => [n, n === near ? open(j).sort((a, b) => a.price - b.price).slice(3, 8) : open(j).slice(0, 5)]).filter(([, l]) => l.length).map(([n, l]) => `<div class="grp">${n}</div><ul class="list">${l.map(s =>
+      `<li class="row"><span>${esc(tCase(s.brand || s.name))}<br><span class="small mute fline"><a class="maplink" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${s.brand || s.name}, ${tCase(s.street)} ${(s.houseNumber || '').trim()}, ${s.postCode || ''} ${tCase(s.place)}`)}" target="_blank" rel="noopener"><svg class="i"><use href="#i-pin"/></svg><span class="ftx">${esc(tCase(s.street))} ${esc((s.houseNumber || '').trim())}, ${esc(tCase(s.place))}</span></a><span class="fdist">· ${esc(String(s.dist).replace('.', ','))} km</span></span></span><strong class="nowrap fprice">${priceHtml(s.price)}</strong></li>`).join('')}</ul>`).join('') || '<p class="mute">Keine weiteren Tankstellen.</p>';
   } catch (e) { fail('#fErr', 'Spritpreise', e); }
 }
 
@@ -2167,6 +2260,7 @@ document.querySelectorAll('.card').forEach(c => {
 });
 document.querySelectorAll('.tile').forEach(t => t.addEventListener('click', () => openCard(t.dataset.go)));
 $('#rFold').addEventListener('toggle', () => { if ($('#rFold').open && rMap) setTimeout(() => { rMap.invalidateSize(); rMap.setView(D.wxPlace?.lat != null ? [D.wxPlace.lat, D.wxPlace.lon] : S.home.lat != null ? [S.home.lat, S.home.lon] : [51.1, 10.4], D.wxPlace?.lat != null || S.home.lat != null ? 7 : 5); }, 30); });
+$('#cRoutesF').addEventListener('toggle', () => { if ($('#cRoutesF').open && cMap) setTimeout(() => { cMap.invalidateSize(); if (D.route) cMap.fitBounds(L.latLngBounds(D.route.best.pts), {padding: [20, 20]}); }, 40); });
 $('#cFlip').addEventListener('click', () => { flip = !flip; loadCommute(); loadTransit(); loadFuel(); });
 $('#nTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; nTab = b.dataset.t; nAll = false; $('#nTabs').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); renderNews(); });
 $('#nMore').addEventListener('click', e => { if (e.target.id === 'nMoreBtn') { nAll = true; renderNews(); } });
@@ -2518,7 +2612,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-12.19';
+const APP_VERSION = '2026-12-12.20';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
