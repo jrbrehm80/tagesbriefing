@@ -481,6 +481,7 @@ dialog button:focus:not(:focus-visible){outline:none;box-shadow:none}
 .grp{font-size:13px;font-weight:700;color:var(--mute);margin:16px 0 4px}
 .grp:first-child{margin-top:0}
 .waste{display:flex;gap:10px;align-items:center;border-radius:14px;padding:11px 14px;background:var(--soft);margin-bottom:8px;font-size:15px}
+.binbs{display:inline-flex;gap:4px;flex:none}.wc .binbs,.binchip .binbs{gap:2px}
 .binb{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:8px;background:var(--bc);color:var(--bf);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}.binb .i{width:18px;height:18px;stroke-width:2}
 .wc .binb{width:18px;height:18px;border-radius:5px;margin-left:-4px}.wc .binb .i{width:12px;height:12px}
 .binchip{display:inline-flex!important;align-items:center;gap:6px}.binchip .binb{width:18px;height:18px;border-radius:5px}.binchip .binb .i{width:12px;height:12px}
@@ -2275,16 +2276,17 @@ function locLink(loc, prefix = '') {
   const online = /^(zoom|teams|meet|online|webex|https?:)/i.test(loc.trim());
   return `<span class="locl">${prefix ? esc(prefix) + ' · ' : ''}${online ? esc(sl) : `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.replace(/\\,/g, ','))}" target="_blank" rel="noopener" title="${esc(loc.replace(/\\,/g, ','))}"><svg class="i"><use href="#i-pin"/></svg>${esc(sl)}</a>`}</span>`;
 }
-// Abfuhr: Farben und Symbole wie die Tonnen vor Ort (Rest schwarz, Bio braun, Papier blau, Gelber Sack gelb)
-function binStyle(t) {
+// Abfuhr: Farben und Symbole wie die Tonnen vor Ort (Rest schwarz, Bio braun, Papier grün, Gelber Sack gelb)
+const BIN = [[/rest|schwarz|grau/, {c: '#1e1e1e', fg: '#fff', ico: 'bin', dot: '#7a7a7a'}], [/bio|kompost|braun/, {c: '#8a5a2b', fg: '#fff', ico: 'bin', dot: '#9a6633'}],
+  [/papier|pappe|karton|grün/, {c: '#2e8b3e', fg: '#fff', ico: 'bin', dot: '#2e9b44'}], [/gelb|wertstoff|leichtverpack/, {c: '#f2c200', fg: '#3a2f00', ico: 'bag', dot: '#e8b400'}]];
+// Kombi-Abholungen wie „Restmüll/Biotonne“ ergeben mehrere Tonnen – in der Reihenfolge des Namens
+function binTypes(t) {
   t = String(t || '').toLowerCase();
-  if (/gelb|wertstoff|leichtverpack/.test(t)) return {c: '#f2c200', fg: '#3a2f00', ico: 'bag', dot: '#e8b400'};
-  if (/bio|kompost|grün/.test(t)) return {c: '#8a5a2b', fg: '#fff', ico: 'bin', dot: '#9a6633'};
-  if (/papier|pappe|blau/.test(t)) return {c: '#2a6fdb', fg: '#fff', ico: 'bin', dot: '#2a6fdb'};
-  if (/rest|schwarz|grau/.test(t)) return {c: '#1e1e1e', fg: '#fff', ico: 'bin', dot: '#7a7a7a'};
-  return {c: 'var(--acc)', fg: '#fff', ico: 'bin', dot: 'var(--acc)'};
+  const hits = BIN.map(([re, st]) => [t.search(re), st]).filter(([i]) => i >= 0).sort((a, b) => a[0] - b[0]).map(([, st]) => st);
+  return hits.length ? hits : [{c: 'var(--acc)', fg: '#fff', ico: 'bin', dot: 'var(--acc)'}];
 }
-const binBadge = t => { const b = binStyle(t); return `<span class="binb" style="--bc:${b.c};--bf:${b.fg}"><svg class="i"><use href="#i-${b.ico}"/></svg></span>`; };
+const binStyle = t => binTypes(t)[0];
+const binBadge = t => `<span class="binbs">${binTypes(t).map(b => `<span class="binb" style="--bc:${b.c};--bf:${b.fg}"><svg class="i"><use href="#i-${b.ico}"/></svg></span>`).join('')}</span>`;
 function renderDay() {
   if (isWeek()) return renderWeek();
   const now = new Date(), m = mode(), late = m === 'abend' || m === 'nacht', ref = dayStart(late ? addDays(now, 1) : now), items = [];
@@ -2434,7 +2436,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-12.8';
+const APP_VERSION = '2026-12-12.9';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
