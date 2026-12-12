@@ -523,6 +523,8 @@ footer{max-width:1440px;width:calc(100% - 2*max(4vw,16px));margin:4px auto calc(
 .grp2 .two{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px}
 .ptrow{align-items:flex-start!important}.ptl{display:flex;flex-direction:column;gap:3px;min-width:0}.pt1{display:inline-flex;align-items:center;gap:8px}.pt1 .i{width:16px;height:16px;color:var(--c-route)}
 .pt2{font-size:13px;color:var(--mute)}.ptlines{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:2px}.ptlines b{font-size:12px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line)}.ptlines i{font-style:normal;color:var(--mute);font-size:12px}.ptmin{font-weight:600}
+.w .news2{position:relative;padding-left:14px}.w .news2::before{content:'';position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--wc);opacity:.7}
+.w .newsloc{display:block;margin-top:10px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--wc) 25%,transparent);font-size:14px;line-height:1.35;color:var(--ink)}.w .newsloc b{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:999px;font-size:11.5px;background:color-mix(in srgb,var(--wc) 18%,transparent);color:var(--wc)}
 .statl{list-style:none;margin:6px 0 0;padding:0}.statl li{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}.statl li:first-child{border-top:0}
 .statl i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:#2fbf71}.statl li.bad i{background:#f08a24}.statl b{display:block;font-size:15px}.statl small{display:block;color:var(--mute);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
 .statb{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.stamp:hover{color:var(--ink)}
@@ -1411,10 +1413,14 @@ const runLabel = dt => { const now = new Date(), d0 = ymd(now), d1 = ymd(addDays
 const scoreBadge = s => s >= 75 ? '<span class="score b-ok">gute Bedingungen</span>' : s >= 50 ? '<span class="score b-warn">geht so</span>' : '<span class="score b-bad">ungemütlich</span>';
 function renderRun() {
   if (!D.weather) return;
-  const slots = runSlots().map(runInfo);
+  let slots = runSlots().map(runInfo);
+  // Wochenende: der feste Sonntagslauf steht vorn – samstags und sonntags bis 18 Uhr, auch wenn er schon vorbei ist
+  const nw = new Date(), dow = nw.getDay(), sunFix = S.runS && (dow === 6 || (dow === 0 && nw.getHours() < 18));
+  if (sunFix) { const sd = addDays(dayStart(nw), dow === 6 ? 1 : 0), [hh, mm] = S.runS.split(':').map(Number), dt = new Date(sd.getFullYear(), sd.getMonth(), sd.getDate(), hh, mm);
+    slots = [runInfo(dt), ...slots.filter(s => +s.dt !== +dt)]; }
   if (!slots.length) { $('#runMain').innerHTML = '<p class="mute">Keine Laufzeiten in den nächsten Tagen.</p>'; return; }
   const r = slots[0], x = r.x;
-  const best = slots.slice(1, 3).find(s => s.score - r.score >= 15);
+  const best = sunFix ? null : slots.slice(1, 3).find(s => s.score - r.score >= 15);
   $('#runMain').innerHTML = `
     <div class="row"><span class="rwhen">${esc(runLabel(r.dt))}</span>${scoreBadge(r.score)}</div>
     <div class="rbig"><b>${Math.round(x.temp)}°</b><span>gefühlt ${Math.round(x.app)}° · beim Laufen wie ca. ${r.runFeel}°</span></div>
@@ -2308,13 +2314,16 @@ function renderWidgets() {
   if (D.events) { const tv = $('#teV').textContent, ts = $('#teS').textContent, tk = $('#teK').textContent;
     const waste = D.events.find(e => e.kind === 'muell' && (ymd(e.start) === ymd(addDays(now, 1)) || ymd(e.start) === ymd(now)));
     w('cal', 'events', '', 'cal', `<span class="lb">${ico('cal')}${esc(tk || 'Termine')}</span>${(() => { const m = (tv || '').match(/^(.+?) (\d{1,2}:\d{2}) Uhr$/); return m ? `<span class="mid">${esc(m[1])}</span><span class="sm"><b style="color:var(--ink)">${m[2]} Uhr</b> · ${esc(ts)}</span>` : `<span class="mid">${esc(tv || 'frei')}</span><span class="sm">${esc(ts)}</span>`; })()}${waste ? `<span class="chip">${ymd(waste.start) === ymd(now) ? 'Heute' : 'Morgen'}: ${esc(waste.title)}</span>` : ''}`, late ? 3 : 6); }
-  // Nachrichten
-  if (D.news) { const tabs = Object.keys(D.news), pref = [...tabs.filter(t => t !== 'Schlagzeilen').reverse(), 'Schlagzeilen'].find(t => D.news[t]?.length) || tabs[0], list = (D.news[pref] || []).slice().sort((a, b) => b.date - a.date);
-    if (list.length) w('news', 'news', 'full', 'news', `<span class="lb" style="justify-content:space-between"><span style="display:flex;gap:6px;align-items:center">${ico('news')}Nachrichten</span><span>${esc(pref)}</span></span><span class="news1">${esc(list[0].title)}</span>${list[1] ? `<span class="news2">${esc(list[1].title)}</span>` : ''}${list[2] ? `<span class="news2">${esc(list[2].title)}</span>` : ''}`, 7); }
-  // Freie Tage (Wochenende, Feiertag, Urlaub) – bis zum Abend vor dem nächsten Arbeitstag (z. B. Sonntag 18 Uhr): Wetter, Laufen und Nachrichten nach vorn, Plan B ausblenden
+  // Nachrichten: Top-Schlagzeilen (am Wochenende mehr) plus die neueste Meldung aus der Region
+  if (D.news) { const tabs = Object.keys(D.news), byDate = t => (D.news[t] || []).slice().sort((a, b) => b.date - a.date);
+    const topTab = tabs.includes('Schlagzeilen') ? 'Schlagzeilen' : tabs[0], top = byDate(topTab), nFree = freeReason(now) ? 5 : 4;
+    const loc = tabs.filter(t => t !== topTab && !/feuerwehr|event/i.test(t)).map(t => [t, byDate(t)[0]]).filter(x => x[1]).sort((a, b) => b[1].date - a[1].date)[0];
+    if (top.length) w('news', 'news', 'full', 'news', `<span class="lb" style="justify-content:space-between"><span style="display:flex;gap:6px;align-items:center">${ico('news')}Nachrichten</span><span>${esc(topTab === 'Schlagzeilen' ? 'Top' : topTab)}</span></span>` +
+      `<span class="news1">${esc(top[0].title)}</span>` + top.slice(1, nFree).map(x => `<span class="news2">${esc(x.title)}</span>`).join('') +
+      (loc ? `<span class="newsloc"><b>${esc(({'Nürnberg & Umland': 'Nürnberg'})[loc[0]] || loc[0])}</b>${esc(loc[1].title)}</span>` : ''), 7); }
+  // Freie Tage (Wochenende, Feiertag, Urlaub) – bis zum Abend vor dem nächsten Arbeitstag (z. B. Sonntag 18 Uhr): Wetter, Laufen und Nachrichten nach vorn, Plan B ans Ende
   const free = freeReason(now) && !((late || now.getHours() >= 18) && !freeReason(addDays(now, 1)));
-  if (free) { const FO = {wx: 1, run: 2, news: 3, cal: 4, fuel: 5, route: 6};
-    W.forEach(x => x.order = FO[x.key] ?? 9); for (let i = W.length - 1; i >= 0; i--) if (W[i].key === 'rail') W.splice(i, 1); }
+  if (free) { const FO = {wx: 1, run: 2, news: 3, cal: 4, fuel: 5, route: 6, rail: 7}; W.forEach(x => x.order = FO[x.key] ?? 9); }
   $('#widgets').innerHTML = W.sort((a, b) => a.order - b.order).map(x => x.html).join('');
 }
 $('#widgets').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openSheet(b.dataset.open); });
@@ -2337,7 +2346,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-12.1';
+const APP_VERSION = '2026-12-12.2';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
