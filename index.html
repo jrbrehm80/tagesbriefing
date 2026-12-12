@@ -1044,6 +1044,7 @@ function renderHead() {
   applyTheme();
   if (lk !== curMode) {
     curMode = lk;
+    window.__tc = THEME[m];
     if (!document.documentElement.classList.contains('introing')) document.querySelector('meta[name=theme-color]').content = THEME[m];
     scheduleBoard();
   }
@@ -2643,7 +2644,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-12.24';
+const APP_VERSION = '2026-12-12.25';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
@@ -2692,7 +2693,7 @@ boot();
   box.style.setProperty('--cover', (Math.hypot(innerWidth, innerHeight) / sz * 1.05).toFixed(2));
   const tcm = document.querySelector('meta[name=theme-color]'); tcm.content = '#0f0b26';
   let done = false;
-  const finish = () => { if (done) return; done = true; tcm.content = THEME[mode()] || '#d9607e';
+  const finish = () => { if (done) return; done = true; try { tcm.content = window.__tc || '#d9607e'; } catch (e) {}
     document.querySelectorAll('#widgets>.w').forEach((w, i) => w.style.setProperty('--i', i + 1));
     document.body.classList.add('intro-in'); el.classList.add('out');
     document.documentElement.classList.remove('introing');
