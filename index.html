@@ -1512,6 +1512,8 @@ async function loadRadar() {
 }
 
 /* ---------- Termine ---------- */
+// Termin noch aktuell? Ganztägig: den ganzen Tag; sonst bis zum Ende (ohne Ende: 30 Min. nach Beginn)
+const evLive = (e, now = new Date()) => e.allDay ? ymd(e.start) >= ymd(now) : (e.end || new Date(+e.start + 1800e3)) > now;
 function parseICS(txt, cal, waste, from, to) {
   const out = [], lines = txt.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
   let ev = null;
@@ -1535,10 +1537,11 @@ function parseICS(txt, cal, waste, from, to) {
   };
   for (const l of lines) {
     if (l === 'BEGIN:VEVENT') { ev = {}; continue; }
-    if (l === 'END:VEVENT') { if (ev?.start) expand(ev).forEach(s => out.push({start: s, allDay: ev.allDay, title: ev.title || '(ohne Titel)', loc: ev.loc, cal, kind: waste ? 'muell' : 'kal'})); ev = null; continue; }
+    if (l === 'END:VEVENT') { if (ev?.start) expand(ev).forEach(s => out.push({start: s, end: ev.end && !ev.allDay ? new Date(+s + (ev.end - ev.start)) : null, allDay: ev.allDay, title: ev.title || '(ohne Titel)', loc: ev.loc, cal, kind: waste ? 'muell' : 'kal'})); ev = null; continue; }
     if (!ev) continue;
     const m = l.match(/^([A-Z-]+)((?:;[^:]*)?):(.*)$/); if (!m) continue;
     if (m[1] === 'DTSTART') { const r = dt(m[3]); if (r) { ev.start = r.d; ev.allDay = r.allDay; } }
+    if (m[1] === 'DTEND') { const r = dt(m[3]); if (r) ev.end = r.d; }
     else if (m[1] === 'SUMMARY') ev.title = val(m[3]);
     else if (m[1] === 'LOCATION') ev.loc = val(m[3]);
     else if (m[1] === 'RRULE') ev.rrule = Object.fromEntries(m[3].split(';').map(x => x.split('=')));
@@ -1647,7 +1650,7 @@ function renderEvents() {
     return `<div class="waste ${urgent ? 'now' : ''}${wi > 0 ? ' more' : ''}">${binBadge(e.title)}<span><strong>${t}:</strong> ${esc(e.title)}${t === 'Morgen' && late ? ' – heute Abend rausstellen' : ''}</span></div>`; }).join('');
   if (waste[0]) setTile('tx', 'Abfuhr', dl(waste[0].start), waste[0].title);
   else { const f = D.events.find(e => e.kind === 'feiertag' || e.kind === 'ferien'); setTile('tx', f ? KIND[f.kind] : 'Abfuhr', f ? dl(f.start) : '–', f ? f.title : 'Abfuhrkalender eintragen'); }
-  const rest = D.events.filter(e => e.kind !== 'muell' && (e.allDay ? e.start >= today : e.start >= new Date(now - 1800e3)));
+  const rest = D.events.filter(e => e.kind !== 'muell' && evLive(e, now));
   // eigene Termine & Geburtstage haben Vorrang, sonst Feiertage; abends erst ab morgen
   const cand = rest.filter(e => !['ferien', 'bruecke', 'urlaub'].includes(e.kind) && (late ? e.start >= tom : true));
   const nextE = cand.find(e => e.kind === 'kal' || e.kind === 'geb') || cand[0];
@@ -2091,6 +2094,7 @@ function tick(force) {
   tick.mode = mode();
   if (force || changed || now - fastAt > 5*60e3) { fastAt = now; loadCommute(); loadTransit(); }
   if (force || changed || now - slowAt > 15*60e3) { slowAt = now; loadWeather(); loadNews(); loadEvents(); loadFuel(); }
+  else if (D.events && now - (tick.evAt || 0) > 5*60e3) { tick.evAt = now; renderEvents(); scheduleBoard(); }   // vorbei gegangene Termine ausblenden
   updateStamp();
 }
 setInterval(() => tick(false), 30e3);
@@ -2354,7 +2358,7 @@ function renderDay() {
       add(H[i].t <= now ? 'jetzt' : H[i].t, end ? `${k} bis ca. ${end.t.getHours()} Uhr` : `${k} bis in den Abend`, k === 'Regen' ? 'Schirm oder Regenjacke' : 'warm und wasserdicht anziehen', 'var(--c-wx)'); }
   }
   if (D.fuelTip?.good && !late && now.getHours() < 12) add(new Date(+dayStart(now) + 11.5 * 36e5), 'Tanken vor 12 Uhr', D.fuelBest ? `${priceTxt(D.fuelBest.price)} · ${D.fuelBest.brand || D.fuelBest.name}` : '', 'var(--c-fuel)');
-  (D.events || []).filter(e => ymd(e.start) === ymd(ref) && ['kal', 'geb'].includes(e.kind)).forEach(e =>
+  (D.events || []).filter(e => ymd(e.start) === ymd(ref) && ['kal', 'geb'].includes(e.kind) && (dayAll || late || evLive(e, now))).forEach(e =>
     add(e.kind === 'geb' ? 'heute' : e.allDay ? 'ganztags' : e.start, e.kind === 'geb' ? e.title.replace('Geburtstag ', 'Geburtstag: ') : e.title, e.loc ? {loc: e.loc} : e.cal || '', 'var(--c-cal)', e.kind === 'kal' && !e.allDay));
   (D.evt || []).filter(e => e.start && ymd(e.start) === ymd(ref) && (e.allDay || late || e.start > now - 36e5)).slice(0, 2).forEach(e => add(e.allDay ? 'ganztags' : e.start, e.title, e.loc ? {loc: e.loc, pre: 'Veranstaltung'} : 'Veranstaltung', 'var(--c-cal)', false));
   if (D.run && ymd(D.run.dt) === ymd(ref)) add(D.run.dt, `Laufen · wie ${D.run.runFeel}°`, D.run.kit.slice(0, 3).join(', '), 'var(--c-run)', true);
@@ -2479,7 +2483,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-12.14';
+const APP_VERSION = '2026-12-12.15';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
