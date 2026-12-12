@@ -193,6 +193,7 @@ body[data-dark="1"] .card{box-shadow:0 0 0 1px var(--line)}
 .b-acc{background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc)}
 .list{list-style:none;margin:0;padding:0}
 .list li{padding:11px 0;border-top:1px solid var(--line)}
+.list li.ev.same{border-top:0;padding-top:0}.ev .t .d{display:block}
 .list li:first-child{border-top:0;padding-top:2px}
 .row{display:flex;justify-content:space-between;gap:12px;align-items:center}
 .seg{display:flex;gap:4px;flex-wrap:wrap;background:var(--soft);padding:4px;border-radius:14px}
@@ -1663,7 +1664,7 @@ function renderEvents() {
     // kompakt: Heute/Morgen mit max. 3 Einträgen, „Nächste Tage“ nur ausführlich
     const extra = name === 'Nächste Tage' ? ' more' : '';
     if (!items.length) return extra ? '' : `<div class="grp">${name}</div><p class="mute" style="margin:4px 0">Keine Termine.</p>`;
-    return `<div class="grp${extra}">${name}</div><ul class="list${extra}">${items.map((e, ii) => `<li class="ev${ii > 2 ? ' more' : ''}"><span class="t">${b > 2 ? `${WD[e.start.getDay()]} ${e.start.getDate()}.${e.allDay ? '' : `<small>${hm(e.start)}</small>`}` : e.allDay ? 'ganztags' : hm(e.start)}</span><span>${esc(e.title)}${e.loc ? `<br><span class="small mute">${locLink(e.loc)}</span>` : ''}${KIND[e.kind] || e.cal ? ` <span class="badge b-acc">${esc(KIND[e.kind] || e.cal)}</span>` : ''}</span></li>`).join('')}</ul>`;
+    return `<div class="grp${extra}">${name}</div><ul class="list${extra}">${items.map((e, ii) => { const same = b > 2 && ii > 0 && ymd(items[ii - 1].start) === ymd(e.start); return `<li class="ev${ii > 2 ? ' more' : ''}${same ? ' same' : ''}"><span class="t">${b > 2 ? `${same ? '' : `<span class="d">${WD[e.start.getDay()]} ${e.start.getDate()}.</span>`}${e.allDay ? (same ? '<small>ganztags</small>' : '') : `<small>${hm(e.start)}</small>`}` : e.allDay ? 'ganztags' : hm(e.start)}</span><span>${esc(e.title)}${e.loc ? `<br><span class="small mute">${locLink(e.loc)}</span>` : ''}${KIND[e.kind] || e.cal ? ` <span class="badge b-acc">${esc(KIND[e.kind] || e.cal)}</span>` : ''}</span></li>`; }).join('')}</ul>`;
   }).join('');
   $('#eList').innerHTML = html || '<p class="mute">Keine Termine in den nächsten Tagen.</p>';
   const grp = []; (D.evt || []).forEach(e => { const g = grp.find(x => x.title === e.title); if (g) g.more.push(e); else grp.push({...e, more: []}); });
@@ -2483,7 +2484,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-12.15';
+const APP_VERSION = '2026-12-12.16';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
