@@ -331,7 +331,9 @@ body[data-dark="1"] .w{background:color-mix(in srgb,var(--wc) 13%,#0f141d);box-s
 dialog#sheet{border:0;padding:0;background:var(--card);color:var(--ink);width:min(1180px,94vw);max-height:92vh;border-radius:24px;overflow:hidden}
 dialog#sheet[open]{display:flex;flex-direction:column}
 dialog#sheet::backdrop{background:rgba(5,10,20,.55);backdrop-filter:blur(3px)}
-.shd{position:absolute;top:14px;right:14px;z-index:2}
+.shd{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:12px 14px;pointer-events:none;transition:background .15s,box-shadow .15s;border-radius:inherit}
+.shd .xbtn{pointer-events:auto;flex:none}.shd .shtitle{margin-right:auto;font-weight:700;font-size:16px;opacity:0;transition:opacity .15s;padding-left:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet.scrolled .shd{background:var(--card);box-shadow:0 1px 0 var(--line)}#sheet.scrolled .shd .shtitle{opacity:1}
 dialog#sheet{position:fixed}
 #sheet .card>.chead>h2{padding-right:52px}
 #sheetBody{overflow-y:auto;padding:0 6px 10px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -353,7 +355,7 @@ dialog button:focus:not(:focus-visible){outline:none;box-shadow:none}
   <div class="widgets" id="widgets"></div>
 </main>
 <dialog id="sheet" aria-label="Details">
-  <div class="shd"><button type="button" class="xbtn" id="sheetClose" aria-label="Schließen">×</button></div>
+  <div class="shd"><span class="shtitle" id="sheetTitle"></span><button type="button" class="xbtn" id="sheetClose" aria-label="Schließen">×</button></div>
   <div id="sheetBody"></div>
 </dialog>
 <div id="store">
@@ -2473,6 +2475,7 @@ function openSheet(key) {
   sec.classList.remove('closed', 'compact');
   $('#sheetBody .statcard')?.remove();
   $('#sheetBody').appendChild(sec); sheetSec = sec;
+  $('#sheetTitle').textContent = (sec.querySelector('.ttl')?.textContent || '').trim(); $('#sheet').classList.remove('scrolled');
   $('#sheet').showModal(); $('#sheetBody').scrollTop = 0;
   refreshMaps(sec);
   if (key === 'weather' && rMap) setTimeout(() => rMap.invalidateSize(), 80);
@@ -2484,7 +2487,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-12.16';
+const APP_VERSION = '2026-12-12.17';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
@@ -2505,6 +2508,7 @@ function openStatus() {
     <ul class="statl">${SRC.map(([id, name]) => { const m = L.find(x => x.name === name); return `<li class="${m ? 'bad' : 'ok'}"><i></i><span><b>${name}</b>${m ? `<small>${esc(m.msg)}</small>` : '<small>läuft</small>'}</span></li>`; }).join('')}
     ${syncPull.err ? `<li class="bad"><i></i><span><b>Abgleich (Worker)</b><small>${esc(syncPull.err)}</small></span></li>` : ''}</ul>
     <div class="statb"><button type="button" class="ghost" id="stReload">Alles neu laden</button><button type="button" class="ghost" id="stSet">Einstellungen</button></div></section>`;
+  $('#sheetTitle').textContent = 'Systemstatus'; $('#sheet').classList.remove('scrolled');
   $('#sheet').showModal();
   $('#stReload').onclick = () => { $('#sheet').close(); $('#btnRefresh').click(); };
   $('#stSet').onclick = () => { $('#sheet').close(); $('#btnSettings').click(); };
@@ -2516,6 +2520,8 @@ $('#stampBtn').addEventListener('click', () => srcIssues().length ? openStatus()
 { const mo = new MutationObserver(updateStamp); SRC.forEach(([id]) => $('#' + id) && mo.observe($('#' + id), {childList: true, characterData: true, subtree: true})); }
 $('#sheetClose').addEventListener('click', () => $('#sheet').close());
 $('#sheet').addEventListener('click', e => { if (e.target === $('#sheet')) $('#sheet').close(); });
+// Beim Scrollen im Detail-Fenster: feste Kopfzeile mit Titel, damit das Schließen-Kreuz nichts verdeckt
+$('#sheetBody').addEventListener('scroll', () => $('#sheet').classList.toggle('scrolled', $('#sheetBody').scrollTop > 24), {passive: true});
 $('#sheet').addEventListener('close', () => { $('#sheetBody .statcard')?.remove(); if (sheetSec) { $('#colA').appendChild(sheetSec); sheetSec = null; } });
 // alte Kachel-Sprünge öffnen jetzt das Blatt
 openCard = key => openSheet(key);
