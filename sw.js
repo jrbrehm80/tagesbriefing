@@ -1,5 +1,5 @@
 // Tagesbriefing – Service Worker: App startet schnell und auch offline (mit zuletzt geladener Seite) und zeigt Benachrichtigungen
-const CACHE = 'briefing-v3';
+const CACHE = 'briefing-v4';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
