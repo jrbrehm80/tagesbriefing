@@ -308,7 +308,9 @@ dialog#sheet::backdrop{background:rgba(5,10,20,.55);backdrop-filter:blur(3px)}
 .shd{position:absolute;top:14px;right:14px;z-index:2}
 dialog#sheet{position:fixed}
 #sheet .card>.chead>h2{padding-right:52px}
-#sheetBody{overflow-y:auto;padding:0 6px 10px}
+#sheetBody{overflow-y:auto;padding:0 6px 10px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+html.lock,html.lock body{overflow:hidden!important;overscroll-behavior:none}
+dialog{overscroll-behavior:contain}
 dialog button:focus:not(:focus-visible){outline:none;box-shadow:none}
 #sheet .card{box-shadow:none!important;background:transparent}
 #sheet .morebtn,#sheet .chev{display:none!important}
@@ -2346,7 +2348,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-12.2';
+const APP_VERSION = '2026-12-12.3';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
@@ -2371,6 +2373,9 @@ function openStatus() {
   $('#stReload').onclick = () => { $('#sheet').close(); $('#btnRefresh').click(); };
   $('#stSet').onclick = () => { $('#sheet').close(); $('#btnSettings').click(); };
 }
+// Hintergrund sperren, solange ein Fenster (Detail, Einstellungen) offen ist – sonst scrollt am Handy die Startseite mit
+{ const sync = () => document.documentElement.classList.toggle('lock', [...document.querySelectorAll('dialog')].some(d => d.open));
+  const mo = new MutationObserver(sync); document.querySelectorAll('dialog').forEach(d => { mo.observe(d, {attributes: true, attributeFilter: ['open']}); d.addEventListener('close', sync); }); }
 $('#stampBtn').addEventListener('click', () => srcIssues().length ? openStatus() : $('#btnRefresh').click());
 { const mo = new MutationObserver(updateStamp); SRC.forEach(([id]) => $('#' + id) && mo.observe($('#' + id), {childList: true, characterData: true, subtree: true})); }
 $('#sheetClose').addEventListener('click', () => $('#sheet').close());
