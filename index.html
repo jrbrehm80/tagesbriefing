@@ -1627,6 +1627,23 @@ function parseOpsTable(html, base) {
   }
   return out;
 }
+// Übersichtsseite ohne RSS (z. B. Handelsblatt Morning Briefing): Artikel-Links unterhalb der Seitenadresse einsammeln
+function parseLinkList(html, base) {
+  const doc = new DOMParser().parseFromString(html, 'text/html'), b = new URL(base), dir = b.pathname.replace(/[^/]*$/, ''), out = [], seen = new Set();
+  const host = b.hostname.replace(/^www\./, '').split('.').slice(-2, -1)[0] || b.hostname;
+  for (const a of doc.querySelectorAll('a[href]')) {
+    let u; try { u = new URL(a.getAttribute('href'), base); } catch { continue; }
+    if (u.hostname !== b.hostname || !u.pathname.startsWith(dir) || u.pathname.length <= dir.length + 5 || seen.has(u.pathname)) continue;
+    const t = (a.querySelector('h1,h2,h3,h4')?.textContent || a.getAttribute('title') || a.textContent || '').replace(/\s+/g, ' ').trim()
+      .replace(/^(Morning Briefing( Plus)?|Kommentar|Plus)\s*[:–-]?\s*/i, '');
+    if (t.length < 20) continue;
+    seen.add(u.pathname);
+    const dm = u.pathname.match(/(20\d\d)[-/](\d\d)[-/](\d\d)/);
+    out.push({title: t, link: u.href, src: host.charAt(0).toUpperCase() + host.slice(1), date: dm ? new Date(+dm[1], dm[2] - 1, +dm[3]) : undefined});
+    if (out.length >= 10) break;
+  }
+  return out;
+}
 async function loadNews() {
   $('#nErr').textContent = '';
   const feeds = S.feeds.split('\n').map(l => { const i = l.indexOf('|'); return i > 0 ? [l.slice(0, i).trim(), l.slice(i + 1).trim()] : null; }).filter(Boolean);
@@ -1639,7 +1656,7 @@ async function loadNews() {
     let items;
     try {
       const raw = await getText(url, true);
-      if (/<html|<!doctype html/i.test(raw.slice(0, 2000))) { items = parseOpsTable(raw, url); if (!items.length) throw new Error('keine Einträge gefunden'); }
+      if (/<html|<!doctype html/i.test(raw.slice(0, 2000))) { items = parseOpsTable(raw, url); if (!items.length) items = parseLinkList(raw, url); if (!items.length) throw new Error('keine Einträge gefunden'); }
       else {
       const x = new DOMParser().parseFromString(raw, 'text/xml');
       items = [...x.querySelectorAll('item, entry')].map(it => {
@@ -2348,7 +2365,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-12.3';
+const APP_VERSION = '2026-12-12.4';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
