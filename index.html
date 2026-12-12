@@ -80,6 +80,10 @@ a{color:inherit}
   <symbol id="i-bag" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".2" d="M7 8.5c-1.5 2-2.5 4.6-2.5 7.2 0 3 2.8 5.3 7.5 5.3s7.5-2.3 7.5-5.3c0-2.6-1-5.2-2.5-7.2z"/><path d="M7 8.5c-1.5 2-2.5 4.6-2.5 7.2 0 3 2.8 5.3 7.5 5.3s7.5-2.3 7.5-5.3c0-2.6-1-5.2-2.5-7.2zM7 8.5h10M9 8.5 8 4.5c1.5.8 2.6.8 4 0 1.4.8 2.5.8 4 0l-1 4"/></symbol>
   <symbol id="i-tight" viewBox="0 0 24 24"><path d="M7 3h10l1 7-2.2 11h-3.2L12 11l-.6 10H8.2L6 10z"/><path d="M7 6h10"/></symbol>
   <symbol id="i-sock" viewBox="0 0 24 24"><path d="M9 3h6v9l3.5 4.5a2.5 2.5 0 0 1-2 4H11a4 4 0 0 1-4-4z"/></symbol>
+  <symbol id="i-therm" viewBox="0 0 24 24"><path d="M10 13.5V5a2 2 0 0 1 4 0v8.5a4 4 0 1 1-4 0z"/><path d="M12 17.5V9" stroke-width="2.4"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".2" d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/><path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/></symbol>
+  <symbol id="i-flake" viewBox="0 0 24 24"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5 12 7l2.5-2.5M9.5 19.5 12 17l2.5 2.5"/></symbol>
+  <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h7"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".2" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
   <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path fill="currentColor" stroke="none" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></symbol>
   <symbol id="i-shirt" viewBox="0 0 24 24"><path d="M8 3.5 4 5.5l-2 6 3 1 1-3v11h12v-11l1 3 3-1-2-6-4-2a4 4 0 0 1-8 0z"/></symbol>
@@ -567,7 +571,12 @@ sup.p9{font-size:.58em;vertical-align:.62em;margin-left:1px;line-height:0}
 .rhero{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px}.rwhen2{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--c-run)}
 .rstate{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}.rstate i{width:8px;height:8px;border-radius:50%}.rs-ok i{background:var(--ok)}.rs-warn i{background:var(--warn)}.rs-bad i{background:var(--bad)}
 .rfeel{font-size:17px;color:var(--mute);margin-top:8px}.rfeel b{display:block;font-size:56px;line-height:1;font-weight:800;letter-spacing:-.04em;color:var(--ink);margin-top:2px}
-.rmeta{font-size:14px;color:var(--mute);margin-top:8px;line-height:1.45}
+.rtop{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:6px}.rtop .rfeel{margin-top:0}
+.rwx{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;flex:none;margin-bottom:2px}.rwx svg{width:76px;height:76px;filter:drop-shadow(0 4px 10px rgba(0,0,0,.18))}.rwx span{font-size:13px;font-weight:600;color:var(--mute);max-width:130px;line-height:1.25}
+.rstats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:16px}
+.rstats div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px;border-radius:14px;background:var(--soft);text-align:center;min-width:0}
+.rstats .i{width:20px;height:20px;color:var(--mute)}.rstats b{font-size:16px;font-weight:700;color:var(--ink);white-space:nowrap}.rstats small{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.rstats .hot .i{color:#f08a3c}.rstats .cold .i{color:#6fa8ff}.rstats .wet .i{color:#4f9bff}.rstats .wet b{color:#4f9bff}.rstats .gust .i{color:var(--warn)}.rstats .nite .i{color:#b9a5ff}.rstats .day .i{color:#f5b73b}
 .rkit{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:14px 8px;margin:22px 0 6px}
 .rkit div{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}.rkit .i{width:30px;height:30px;color:var(--c-run);stroke-width:1.6}.rkit span{font-size:12px;line-height:1.25;color:var(--ink)}
 .rnote{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14px;color:var(--mute)}.rnote .i{width:18px;height:18px;flex:none;color:var(--c-run)}.rnote.warn{color:var(--ink)}.rnote.warn .i{color:var(--warn)}
@@ -1495,10 +1504,17 @@ function renderRun() {
   const rc = r.score >= 75 ? 'ok' : r.score >= 50 ? 'warn' : 'bad', rtxt = {ok: 'gute Bedingungen', warn: 'geht so', bad: 'ungemütlich'}[rc];
   const kIco = k => /(?<!hand)schuh/i.test(k) ? 'i-run' : kitIcon(k) || (/tight|hose|short/i.test(k) ? 'i-tight' : /socke/i.test(k) ? 'i-sock' : 'i-shirt');
   const kMain = r.kit.slice(0, 6), kRest = r.kit.slice(6);
+  const snowy = isSnow(x.code) || (x.temp <= 1 && x.pp >= 30);
   $('#runMain').innerHTML = `
     <div class="rhero"><span class="rwhen2">${esc(runLabel(r.dt))}</span><span class="rstate rs-${rc}"><i></i>${rtxt}</span></div>
-    <div class="rfeel">fühlt sich an wie <b>${r.runFeel}°</b></div>
-    <div class="rmeta">${Math.round(x.temp)}° draußen · gefühlt ${Math.round(x.app)}° · ${esc(condText(x.code, x.temp))}${x.pp >= 20 ? ` ${x.pp} %` : ''} · Wind ${Math.round(x.wind)} km/h${r.dark ? ' · dunkel' : ''}</div>
+    <div class="rtop"><div class="rfeel">fühlt sich an wie <b>${r.runFeel}°</b></div>
+      <div class="rwx">${wIcon(x.code, r.dark)}<span>${esc(condText(x.code, x.temp))}</span></div></div>
+    <div class="rstats">
+      <div class="${x.temp >= 22 ? 'hot' : x.temp <= 3 ? 'cold' : ''}"><svg class="i"><use href="#i-therm"/></svg><b>${Math.round(x.temp)}°</b><small>gefühlt ${Math.round(x.app)}°</small></div>
+      <div class="${x.pp >= 50 ? 'wet' : ''}"><svg class="i"><use href="#${snowy ? 'i-flake' : 'i-drop'}"/></svg><b>${x.pp} %</b><small>${snowy ? 'Schnee' : 'Regen'}${x.mm >= 0.1 ? ` · ${String(Math.round(x.mm * 10) / 10).replace('.', ',')} mm` : ''}</small></div>
+      <div class="${x.wind >= 25 ? 'gust' : ''}"><svg class="i"><use href="#i-wind"/></svg><b>${Math.round(x.wind)}</b><small>km/h Wind</small></div>
+      <div class="${r.dark ? 'nite' : 'day'}"><svg class="i"><use href="#${r.dark ? 'i-moon' : 'i-sun'}"/></svg><b>${r.dark ? 'dunkel' : 'hell'}</b><small>${r.dark ? 'Lampe mit' : 'Tageslicht'}</small></div>
+    </div>
     ${r.ice ? '<div class="rnote warn"><svg class="i"><use href="#i-warn"/></svg>Glätte möglich – Trailschuhe, kurze Schritte.</div>' : ''}
     <div class="rkit">${kMain.map(k => `<div><svg class="i"><use href="#${kIco(k)}"/></svg><span>${esc(k)}</span></div>`).join('')}</div>
     ${kRest.length ? `<div class="rplus">Außerdem: ${kRest.map(esc).join(', ')}</div>` : ''}
@@ -2502,7 +2518,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-12.18';
+const APP_VERSION = '2026-12-12.19';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
