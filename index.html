@@ -333,7 +333,7 @@ body[data-dark="1"] .w{background:color-mix(in srgb,var(--wc) 13%,#0f141d);box-s
 .w .nxt>span{display:grid;grid-template-columns:auto minmax(0,1fr) 8px;gap:8px;align-items:center;font-size:13.5px}.w .nxt b{color:var(--ink);font-weight:700}.w .nxt>span>span{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.w .nxt i{width:8px;height:8px;border-radius:50%}
 #intro[hidden]{display:none}
 #intro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0f0b26;overflow:hidden;cursor:pointer}
-#intro .ibx{--sz:128px;width:var(--sz);height:var(--sz);margin-top:calc(-1 * env(safe-area-inset-top, 0px) - 12px);overflow:hidden;animation:ibGrow .75s .6s cubic-bezier(.75,0,.2,1) forwards;will-change:transform}
+#intro .ibx{--sz:128px;width:var(--sz);height:var(--sz);margin-top:calc(-1 * env(safe-area-inset-top, 0px) - 34px);overflow:hidden;animation:ibGrow .75s .6s cubic-bezier(.75,0,.2,1) forwards;will-change:transform}
 #intro .ibx svg{display:block;width:100%;height:100%}
 #intro .isun{transform-box:fill-box;transform-origin:center;animation:iSun 1.2s .1s cubic-bezier(.3,0,.2,1) both}
 #intro .iglow{transform-box:fill-box;transform-origin:center;animation:iGlow 1.2s ease-out both}
@@ -1044,7 +1044,7 @@ function renderHead() {
   applyTheme();
   if (lk !== curMode) {
     curMode = lk;
-    document.querySelector('meta[name=theme-color]').content = THEME[m];
+    if (!document.documentElement.classList.contains('introing')) document.querySelector('meta[name=theme-color]').content = THEME[m];
     scheduleBoard();
   }
   $('#greet').textContent = h >= 5 && h < 11 ? 'Guten Morgen' : h < 17 ? 'Guten Tag' : h < 22 ? 'Guten Abend' : 'Gute Nacht';
@@ -2643,7 +2643,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-12.23';
+const APP_VERSION = '2026-12-12.24';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
@@ -2690,9 +2690,9 @@ boot();
   const el = document.getElementById('intro'); if (!el || el.hidden) return;
   const box = el.querySelector('.ibx'), sz = box.getBoundingClientRect().width || 150;
   box.style.setProperty('--cover', (Math.hypot(innerWidth, innerHeight) / sz * 1.05).toFixed(2));
-  const tcm = document.querySelector('meta[name=theme-color]'), tc = tcm.content; tcm.content = '#0f0b26';
+  const tcm = document.querySelector('meta[name=theme-color]'); tcm.content = '#0f0b26';
   let done = false;
-  const finish = () => { if (done) return; done = true; tcm.content = tc;
+  const finish = () => { if (done) return; done = true; tcm.content = THEME[mode()] || '#d9607e';
     document.querySelectorAll('#widgets>.w').forEach((w, i) => w.style.setProperty('--i', i + 1));
     document.body.classList.add('intro-in'); el.classList.add('out');
     document.documentElement.classList.remove('introing');
