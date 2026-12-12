@@ -78,6 +78,8 @@ a{color:inherit}
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></symbol>
   <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
   <symbol id="i-bag" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".2" d="M7 8.5c-1.5 2-2.5 4.6-2.5 7.2 0 3 2.8 5.3 7.5 5.3s7.5-2.3 7.5-5.3c0-2.6-1-5.2-2.5-7.2z"/><path d="M7 8.5c-1.5 2-2.5 4.6-2.5 7.2 0 3 2.8 5.3 7.5 5.3s7.5-2.3 7.5-5.3c0-2.6-1-5.2-2.5-7.2zM7 8.5h10M9 8.5 8 4.5c1.5.8 2.6.8 4 0 1.4.8 2.5.8 4 0l-1 4"/></symbol>
+  <symbol id="i-tight" viewBox="0 0 24 24"><path d="M7 3h10l1 7-2.2 11h-3.2L12 11l-.6 10H8.2L6 10z"/><path d="M7 6h10"/></symbol>
+  <symbol id="i-sock" viewBox="0 0 24 24"><path d="M9 3h6v9l3.5 4.5a2.5 2.5 0 0 1-2 4H11a4 4 0 0 1-4-4z"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".2" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
   <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path fill="currentColor" stroke="none" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></symbol>
   <symbol id="i-shirt" viewBox="0 0 24 24"><path d="M8 3.5 4 5.5l-2 6 3 1 1-3v11h12v-11l1 3 3-1-2-6-4-2a4 4 0 0 1-8 0z"/></symbol>
@@ -467,13 +469,11 @@ dialog button:focus:not(:focus-visible){outline:none;box-shadow:none}
   <div class="chead"><h2><button class="tog" type="button"><span class="ic"><svg class="i"><use href="#i-run"/></svg></span><span class="tt"><span class="ttl">Laufen</span><span class="peek" id="pk-run"></span></span><svg class="i chev"><use href="#i-down"/></svg></button></h2></div>
   <div class="cbody">
   <div id="runMain"><p class="mute">–</p></div>
-  <div class="more">
-  <div class="sub">Nächste Laufzeiten</div>
-  <ul class="list" id="runNext"></ul>
-  <div class="sub">Die Woche im Überblick</div>
-  <div class="week" id="runWeek"></div>
-  <div class="hint">Faustregel: Nach 10 Minuten Laufen fühlt es sich etwa 10 °C wärmer an – lieber leicht fröstelnd starten. Laufzeiten änderst du in den Einstellungen.</div>
-  </div>
+  <details class="rmore"><summary>Weitere Laufzeiten</summary>
+    <div class="week" id="runWeek"></div>
+    <p class="hint">Faustregel: Nach 10 Minuten fühlt es sich etwa 10 °C wärmer an – lieber leicht fröstelnd starten. Laufzeiten änderst du in den Einstellungen.</p>
+  </details>
+  <ul class="list" id="runNext" hidden></ul>
 </div>
 </section>
 
@@ -564,6 +564,17 @@ footer{max-width:1440px;width:calc(100% - 2*max(4vw,16px));margin:4px auto calc(
 .maplink{color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:4px}.maplink:hover{color:var(--acc)}.maplink .i{width:13px;height:13px;flex:none;opacity:.75}
 sup.p9{font-size:.58em;vertical-align:.62em;margin-left:1px;line-height:0}
 .grp2 h4 .stat{white-space:nowrap}
+.rhero{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px}.rwhen2{font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--c-run)}
+.rstate{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mute)}.rstate i{width:8px;height:8px;border-radius:50%}.rs-ok i{background:var(--ok)}.rs-warn i{background:var(--warn)}.rs-bad i{background:var(--bad)}
+.rfeel{font-size:17px;color:var(--mute);margin-top:8px}.rfeel b{display:block;font-size:56px;line-height:1;font-weight:800;letter-spacing:-.04em;color:var(--ink);margin-top:2px}
+.rmeta{font-size:14px;color:var(--mute);margin-top:8px;line-height:1.45}
+.rkit{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:14px 8px;margin:22px 0 6px}
+.rkit div{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}.rkit .i{width:30px;height:30px;color:var(--c-run);stroke-width:1.6}.rkit span{font-size:12px;line-height:1.25;color:var(--ink)}
+.rnote{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14px;color:var(--mute)}.rnote .i{width:18px;height:18px;flex:none;color:var(--c-run)}.rnote.warn{color:var(--ink)}.rnote.warn .i{color:var(--warn)}
+.rplus{font-size:13px;color:var(--mute);margin-top:12px;line-height:1.45}
+.rmore{margin-top:20px;border-top:1px solid var(--line);padding-top:6px}.rmore summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:44px;font-weight:600;color:var(--c-run)}.rmore summary::-webkit-details-marker{display:none}
+.rmore summary::after{content:'';width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-right:6px;transition:transform .2s}.rmore[open] summary::after{transform:rotate(-135deg)}
+.rmore .hint{font-size:12.5px;color:var(--mute);margin:12px 0 0}
 .statl{list-style:none;margin:6px 0 0;padding:0}.statl li{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}.statl li:first-child{border-top:0}
 .statl i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:#2fbf71}.statl li.bad i{background:#f08a24}.statl b{display:block;font-size:15px}.statl small{display:block;color:var(--mute);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
 .statb{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.stamp:hover{color:var(--ink)}
@@ -1481,20 +1492,24 @@ function renderRun() {
   if (!slots.length) { $('#runMain').innerHTML = '<p class="mute">Keine Laufzeiten in den nächsten Tagen.</p>'; return; }
   const r = slots[0], x = r.x;
   const best = sunFix ? null : slots.slice(1, 3).find(s => s.score - r.score >= 15);
+  const rc = r.score >= 75 ? 'ok' : r.score >= 50 ? 'warn' : 'bad', rtxt = {ok: 'gute Bedingungen', warn: 'geht so', bad: 'ungemütlich'}[rc];
+  const kIco = k => /(?<!hand)schuh/i.test(k) ? 'i-run' : kitIcon(k) || (/tight|hose|short/i.test(k) ? 'i-tight' : /socke/i.test(k) ? 'i-sock' : 'i-shirt');
+  const kMain = r.kit.slice(0, 6), kRest = r.kit.slice(6);
   $('#runMain').innerHTML = `
-    <div class="row"><span class="rwhen">${esc(runLabel(r.dt))}</span>${scoreBadge(r.score)}</div>
-    <div class="rbig"><b>${Math.round(x.temp)}°</b><span>gefühlt ${Math.round(x.app)}° · beim Laufen wie ca. ${r.runFeel}°</span></div>
-    <div class="rcond">${esc(condText(x.code, x.temp))} · ${x.pp} % Niederschlag · Wind ${Math.round(x.wind)} km/h${r.dark ? ' · dunkel' : ''}</div>
-    <div class="kit">${r.kit.map(k => `<span>${esc(k)}</span>`).join('')}</div>
-    ${r.ice ? '<div class="focus warn"><svg class="i"><use href="#i-warn"/></svg><span>Glätte möglich – Trailschuhe, kurze Schritte, Kurven langsam.</span></div>' : ''}
-    ${best ? `<div class="focus"><svg class="i"><use href="#i-sun"/></svg><span>Tipp: ${esc(runLabel(best.dt))} sind die Bedingungen deutlich besser.</span></div>` : ''}`;
+    <div class="rhero"><span class="rwhen2">${esc(runLabel(r.dt))}</span><span class="rstate rs-${rc}"><i></i>${rtxt}</span></div>
+    <div class="rfeel">fühlt sich an wie <b>${r.runFeel}°</b></div>
+    <div class="rmeta">${Math.round(x.temp)}° draußen · gefühlt ${Math.round(x.app)}° · ${esc(condText(x.code, x.temp))}${x.pp >= 20 ? ` ${x.pp} %` : ''} · Wind ${Math.round(x.wind)} km/h${r.dark ? ' · dunkel' : ''}</div>
+    ${r.ice ? '<div class="rnote warn"><svg class="i"><use href="#i-warn"/></svg>Glätte möglich – Trailschuhe, kurze Schritte.</div>' : ''}
+    <div class="rkit">${kMain.map(k => `<div><svg class="i"><use href="#${kIco(k)}"/></svg><span>${esc(k)}</span></div>`).join('')}</div>
+    ${kRest.length ? `<div class="rplus">Außerdem: ${kRest.map(esc).join(', ')}</div>` : ''}
+    ${best ? `<div class="rnote"><svg class="i"><use href="#i-sun"/></svg>${esc(runLabel(best.dt))} wird es deutlich angenehmer.</div>` : ''}`;
   $('#runNext').innerHTML = slots.slice(1).map(s => `<li class="runrow"><span><strong>${esc(runLabel(s.dt))}</strong></span>${scoreBadge(s.score)}<span class="m">${Math.round(s.x.temp)}°, gefühlt ${Math.round(s.x.app)}° · ${s.x.pp} % · ${esc(s.kit.slice(0, 2).join(', '))}</span></li>`).join('');
   peek('run', `${runLabel(r.dt)} · ${Math.round(x.temp)}°, läuft sich wie ${r.runFeel}° · ${r.kit.slice(0, 2).join(', ')}`);
   // Wochenblick: alle Laufzeiten der kommenden 7 Tage, beste markiert
   const wk = runSlots(14).map(runInfo), top = wk.reduce((b, s) => s.score > b.score ? s : b, wk[0]);
   const col = s => s >= 75 ? 'var(--ok)' : s >= 50 ? 'var(--warn)' : 'var(--bad)';
   $('#runWeek').innerHTML = wk.map(s => `<div class="wk${s === top ? ' best' : ''}" title="${esc(runLabel(s.dt))}"><b>${WD[s.dt.getDay()]} ${hm(s.dt)}</b><span class="v"><span class="dotS" style="background:${col(s.score)}"></span>${Math.round(s.x.temp)}° · ${s.x.pp} %</span></div>`).join('')
-    + (top ? `<p class="small mute" style="grid-column:1/-1;margin:4px 0 0">Bester Termin: <strong>${esc(runLabel(top.dt))}</strong> (${Math.round(top.x.temp)}°, ${top.x.pp} % Niederschlag)</p>` : '');
+    + '';
   D.run = r; buildChecklist();
 }
 
@@ -2487,7 +2502,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-12.17';
+const APP_VERSION = '2026-12-12.18';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
