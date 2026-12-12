@@ -76,6 +76,7 @@ a{color:inherit}
   <symbol id="i-moonrise" viewBox="0 0 24 24"><path d="M3 20h18M15.5 16A5 5 0 1 1 10 9.6a4 4 0 0 0 5.5 6.4zM18 4v6M15.5 6.5 18 4l2.5 2.5"/></symbol>
   <symbol id="i-moonset" viewBox="0 0 24 24"><path d="M3 20h18M15.5 16A5 5 0 1 1 10 9.6a4 4 0 0 0 5.5 6.4zM18 4v6M15.5 7.5 18 10l2.5-2.5"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path fill="currentColor" fill-opacity=".2" d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
   <symbol id="i-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path fill="currentColor" stroke="none" d="M12 3.5a8.5 8.5 0 0 1 0 17z"/></symbol>
   <symbol id="i-shirt" viewBox="0 0 24 24"><path d="M8 3.5 4 5.5l-2 6 3 1 1-3v11h12v-11l1 3 3-1-2-6-4-2a4 4 0 0 1-8 0z"/></symbol>
@@ -527,6 +528,7 @@ footer{max-width:1440px;width:calc(100% - 2*max(4vw,16px));margin:4px auto calc(
 .pt2{font-size:13px;color:var(--mute)}.ptlines{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-top:2px}.ptlines b{font-size:12px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--soft);border:1px solid var(--line)}.ptlines i{font-style:normal;color:var(--mute);font-size:12px}.ptmin{font-weight:600}
 .w .news2{position:relative;padding-left:14px}.w .news2::before{content:'';position:absolute;left:2px;top:.62em;width:5px;height:5px;border-radius:50%;background:var(--wc);opacity:.7}
 .w .newsloc{display:block;margin-top:10px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--wc) 25%,transparent);font-size:14px;line-height:1.35;color:var(--ink)}.w .newsloc b{display:inline-block;margin-right:8px;padding:1px 8px;border-radius:999px;font-size:11.5px;background:color-mix(in srgb,var(--wc) 18%,transparent);color:var(--wc)}
+.locl{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.locl a{color:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:4px;max-width:100%}.locl a:hover{color:var(--acc)}.locl .i{width:13px;height:13px;flex:none;opacity:.75}
 .statl{list-style:none;margin:6px 0 0;padding:0}.statl li{display:flex;gap:12px;align-items:flex-start;padding:11px 0;border-top:1px solid var(--line)}.statl li:first-child{border-top:0}
 .statl i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:#2fbf71}.statl li.bad i{background:#f08a24}.statl b{display:block;font-size:15px}.statl small{display:block;color:var(--mute);font-size:13px;margin-top:2px;overflow-wrap:anywhere}
 .statb{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}.stamp:hover{color:var(--ink)}
@@ -1598,12 +1600,12 @@ function renderEvents() {
     // kompakt: Heute/Morgen mit max. 3 Einträgen, „Nächste Tage“ nur ausführlich
     const extra = name === 'Nächste Tage' ? ' more' : '';
     if (!items.length) return extra ? '' : `<div class="grp">${name}</div><p class="mute" style="margin:4px 0">Keine Termine.</p>`;
-    return `<div class="grp${extra}">${name}</div><ul class="list${extra}">${items.map((e, ii) => `<li class="ev${ii > 2 ? ' more' : ''}"><span class="t">${b > 2 ? `${WD[e.start.getDay()]} ${e.start.getDate()}.${e.allDay ? '' : `<small>${hm(e.start)}</small>`}` : e.allDay ? 'ganztags' : hm(e.start)}</span><span>${esc(e.title)}${e.loc ? `<br><span class="small mute">${esc(e.loc)}</span>` : ''}${KIND[e.kind] || e.cal ? ` <span class="badge b-acc">${esc(KIND[e.kind] || e.cal)}</span>` : ''}</span></li>`).join('')}</ul>`;
+    return `<div class="grp${extra}">${name}</div><ul class="list${extra}">${items.map((e, ii) => `<li class="ev${ii > 2 ? ' more' : ''}"><span class="t">${b > 2 ? `${WD[e.start.getDay()]} ${e.start.getDate()}.${e.allDay ? '' : `<small>${hm(e.start)}</small>`}` : e.allDay ? 'ganztags' : hm(e.start)}</span><span>${esc(e.title)}${e.loc ? `<br><span class="small mute">${locLink(e.loc)}</span>` : ''}${KIND[e.kind] || e.cal ? ` <span class="badge b-acc">${esc(KIND[e.kind] || e.cal)}</span>` : ''}</span></li>`).join('')}</ul>`;
   }).join('');
   $('#eList').innerHTML = html || '<p class="mute">Keine Termine in den nächsten Tagen.</p>';
   const grp = []; (D.evt || []).forEach(e => { const g = grp.find(x => x.title === e.title); if (g) g.more.push(e); else grp.push({...e, more: []}); });
   const ev2 = grp.slice(0, 8);
-  $('#eEvt').innerHTML = ev2.length ? `<div class="grp">Veranstaltungen in der Nähe</div><ul class="list">${ev2.map(e => `<li class="ev"><span class="t">${e.start ? `${WD[e.start.getDay()]} ${e.start.getDate()}.` : '•'}</span><span>${e.link && /^https?:/.test(e.link) ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.title)}</a>` : esc(e.title)}${e.start && !e.allDay ? ` <span class="small mute">${hm(e.start)} Uhr</span>` : ''}${e.more?.length ? ` <span class="small mute">· auch ${e.more.map(m => `${WD[m.start.getDay()]} ${m.start.getDate()}.`).join(', ')}</span>` : ''}${e.loc || e.cat ? `<br><span class="small mute">${esc([e.cat, e.loc].filter(Boolean).join(' · '))}</span>` : ''} <span class="badge b-acc">${esc(e.src)}</span></span></li>`).join('')}</ul>` : '';
+  $('#eEvt').innerHTML = ev2.length ? `<div class="grp">Veranstaltungen in der Nähe</div><ul class="list">${ev2.map(e => `<li class="ev"><span class="t">${e.start ? `${WD[e.start.getDay()]} ${e.start.getDate()}.` : '•'}</span><span>${e.link && /^https?:/.test(e.link) ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.title)}</a>` : esc(e.title)}${e.start && !e.allDay ? ` <span class="small mute">${hm(e.start)} Uhr</span>` : ''}${e.more?.length ? ` <span class="small mute">· auch ${e.more.map(m => `${WD[m.start.getDay()]} ${m.start.getDate()}.`).join(', ')}</span>` : ''}${e.loc || e.cat ? `<br><span class="small mute">${e.loc ? locLink(e.loc, e.cat) : esc(e.cat)}</span>` : ''} <span class="badge b-acc">${esc(e.src)}</span></span></li>`).join('')}</ul>` : '';
   buildChecklist();
 }
 
@@ -2216,6 +2218,21 @@ function renderWeek() {
   $('#dayList').innerHTML = `<div class="wkv">${rows.join('')}</div>`;
 }
 const minsOf = t => typeof t === 'string' ? -1 : t.getHours() * 60 + t.getMinutes();
+// Ort kompakt: „Name · Stadt“ statt voller Adresse; Antippen öffnet die volle Adresse in Google Maps
+function shortLoc(loc) {
+  let p = String(loc || '').replace(/\\,/g, ',').split(/\s*,\s*|\n/).map(x => x.trim()).filter(x => x && !/^(deutschland|germany|de)$/i.test(x));
+  if (!p.length) return '';
+  const pc = p.find(x => /^\d{5}\s+\S/.test(x)), city = pc ? pc.replace(/^\d{5}\s+/, '').split(/-(?=[A-ZÄÖÜ])/)[0].trim() : (p.length > 1 && !/\d/.test(p.at(-1)) ? p.at(-1) : '');
+  let name = p[0] === pc ? '' : p[0];
+  if (/ [-–] /.test(name)) name = name.split(/ [-–] /).at(-1);
+  if (!name) return city;
+  return city && !name.toLowerCase().includes(city.toLowerCase()) ? `${name} · ${city}` : name;
+}
+function locLink(loc, prefix = '') {
+  const sl = shortLoc(loc); if (!sl) return prefix ? `<span>${esc(prefix)}</span>` : '';
+  const online = /^(zoom|teams|meet|online|webex|https?:)/i.test(loc.trim());
+  return `<span class="locl">${prefix ? esc(prefix) + ' · ' : ''}${online ? esc(sl) : `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(loc.replace(/\\,/g, ','))}" target="_blank" rel="noopener" title="${esc(loc.replace(/\\,/g, ','))}"><svg class="i"><use href="#i-pin"/></svg>${esc(sl)}</a>`}</span>`;
+}
 function renderDay() {
   if (isWeek()) return renderWeek();
   const now = new Date(), m = mode(), late = m === 'abend' || m === 'nacht', ref = dayStart(late ? addDays(now, 1) : now), items = [];
@@ -2241,8 +2258,8 @@ function renderDay() {
   }
   if (D.fuelTip?.good && !late && now.getHours() < 12) add(new Date(+dayStart(now) + 11.5 * 36e5), 'Tanken vor 12 Uhr', D.fuelBest ? `${D.fuelBest.price.toFixed(2).replace('.', ',')} € · ${D.fuelBest.brand || D.fuelBest.name}` : '', 'var(--c-fuel)');
   (D.events || []).filter(e => ymd(e.start) === ymd(ref) && ['kal', 'geb'].includes(e.kind)).forEach(e =>
-    add(e.kind === 'geb' ? 'heute' : e.allDay ? 'ganztags' : e.start, e.kind === 'geb' ? e.title.replace('Geburtstag ', 'Geburtstag: ') : e.title, e.loc || e.cal || '', 'var(--c-cal)', e.kind === 'kal' && !e.allDay));
-  (D.evt || []).filter(e => e.start && ymd(e.start) === ymd(ref) && (e.allDay || late || e.start > now - 36e5)).slice(0, 2).forEach(e => add(e.allDay ? 'ganztags' : e.start, e.title, ['Veranstaltung', e.loc].filter(Boolean).join(' · '), 'var(--c-cal)', false));
+    add(e.kind === 'geb' ? 'heute' : e.allDay ? 'ganztags' : e.start, e.kind === 'geb' ? e.title.replace('Geburtstag ', 'Geburtstag: ') : e.title, e.loc ? {loc: e.loc} : e.cal || '', 'var(--c-cal)', e.kind === 'kal' && !e.allDay));
+  (D.evt || []).filter(e => e.start && ymd(e.start) === ymd(ref) && (e.allDay || late || e.start > now - 36e5)).slice(0, 2).forEach(e => add(e.allDay ? 'ganztags' : e.start, e.title, e.loc ? {loc: e.loc, pre: 'Veranstaltung'} : 'Veranstaltung', 'var(--c-cal)', false));
   if (D.run && ymd(D.run.dt) === ymd(ref)) add(D.run.dt, `Laufen · wie ${D.run.runFeel}°`, D.run.kit.slice(0, 3).join(', '), 'var(--c-run)', true);
   (D.events || []).filter(e => e.kind === 'muell').forEach(e => {
     if (ymd(e.start) === ymd(addDays(now, 1))) add(late ? 'jetzt' : new Date(+dayStart(now) + 20 * 36e5), `${e.title} rausstellen`, 'Abholung morgen früh', 'var(--acc)');
@@ -2254,7 +2271,7 @@ function renderDay() {
   const shown = dayAll ? items : items.slice(0, 5);
   $('#dayTitle').innerHTML = (late ? 'Morgen, ' + ref.toLocaleDateString('de-DE', {weekday: 'long'}) : 'Dein Tag') + ' <small>· Woche ›</small>';
   $('#dayAll').hidden = items.length <= 5; $('#dayAll').textContent = dayAll ? 'weniger' : `alle ${items.length} ›`;
-  $('#dayList').innerHTML = shown.length ? shown.map((it, i) => `<div class="t${it.big ? ' hot' : ''}">${typeof it.t === 'string' ? it.t : hm(it.t)}</div><div class="ax"><span class="dt${it.big ? ' big' : ''}" style="--dc:${it.c}"></span>${i < shown.length - 1 ? '<span class="ln"></span>' : ''}</div><div class="ev2"><b>${esc(it.b)}</b>${it.s ? `<span>${esc(it.s)}</span>` : ''}</div>`).join('')
+  $('#dayList').innerHTML = shown.length ? shown.map((it, i) => `<div class="t${it.big ? ' hot' : ''}">${typeof it.t === 'string' ? it.t : hm(it.t)}</div><div class="ax"><span class="dt${it.big ? ' big' : ''}" style="--dc:${it.c}"></span>${i < shown.length - 1 ? '<span class="ln"></span>' : ''}</div><div class="ev2"><b>${esc(it.b)}</b>${it.s?.loc ? locLink(it.s.loc, it.s.pre) : it.s ? `<span>${esc(it.s)}</span>` : ''}</div>`).join('')
     : `<div></div><div></div><div class="ev2"><b>Nichts Besonderes ${late ? 'morgen' : 'heute'}</b><span>Genieß den Tag.</span></div>`;
   // Denk-an-Punkte ohne feste Uhrzeit
   const skip = ['frost', 'ice', 'run', 'fuel'];
@@ -2365,7 +2382,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-12.4';
+const APP_VERSION = '2026-12-12.5';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
