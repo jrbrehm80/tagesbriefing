@@ -327,6 +327,8 @@ body[data-dark="1"] .w{background:color-mix(in srgb,var(--wc) 13%,#0f141d);box-s
 .w svg.gfx{display:block;width:100%;margin-top:8px;flex:none}
 .w .chip{display:inline-block;margin-top:10px;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600;background:color-mix(in srgb,var(--wc) 14%,transparent);color:var(--wc)}
 .w .icons{display:flex;gap:8px;margin-top:10px;color:var(--wc)}.w .icons .i{width:24px;height:24px}
+.w .nxt{display:flex;flex-direction:column;justify-content:center;gap:10px;align-self:stretch;box-sizing:border-box;width:160px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--wc) 12%,transparent)}
+.w .nxt>span{display:grid;grid-template-columns:auto minmax(0,1fr) 8px;gap:8px;align-items:center;font-size:13.5px}.w .nxt b{color:var(--ink);font-weight:700}.w .nxt>span>span{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.w .nxt i{width:8px;height:8px;border-radius:50%}
 .led{background:#05070b!important;color:#e9eef6}
 .led .lb{color:#9aa3b2!important}
 .led .brd{font-family:'JetBrains Mono',ui-monospace,monospace;color:#ffd23f;font-size:15px;margin-top:10px;display:grid;grid-template-columns:52px minmax(0,1fr) auto;row-gap:7px;column-gap:8px}
@@ -2570,7 +2572,12 @@ function renderWidgets() {
     : `<span class="lb">${ico('fuel')}Sprit</span><span class="mid">–</span><span class="sm">Tankerkönig-Key fehlt</span>`, 4);
   // S-Bahn als Abfahrtstafel
   if (D.transit && !homeDay) { const T = D.transit, rows = T.list.slice(0, 3);
-    w('rail', 'transit', 'wide led', 'route', `<span class="lb" style="justify-content:space-between"><span style="display:flex;gap:6px;align-items:center">${ico('train')}Plan B${T.stop ? ' · ab ' + esc(T.stop) : ''}</span><span>${T.back ? 'Richtung Zuhause' : 'Richtung Arbeit'}</span></span><span class="brd">${rows.length ? rows.map(d => `<span style="font-weight:700">${hm(d.real)}</span><span>${esc(d.line)} ${esc(d.dest.replace(/\(.*?\)/g, '').trim())}</span><span class="d ${d.cancelled ? 'late' : d.del > 0 ? 'late' : d.del === null ? 'pl' : 'ok'}">${d.cancelled ? 'fällt aus' : d.del > 0 ? '+' + d.del : d.del === null ? 'Plan' : 'pkt'}</span>`).join('') : '<span></span><span>keine Abfahrten</span><span></span>'}</span>`, late ? 6 : 3); }
+    const d0 = rows[0], inM = d => Math.max(0, Math.round((d.real - Date.now()) / 60000)), dest = d => esc(d.dest.replace(/\(.*?\)/g, '').trim());
+    const stc = d => d.cancelled ? 'var(--bad)' : d.del > 5 ? 'var(--bad)' : d.del > 0 ? 'var(--warn)' : d.del === null ? 'var(--mute)' : 'var(--ok)';
+    const stt = d => d.cancelled ? 'fällt aus' : d.del > 0 ? `+${d.del} Min.` : d.del === null ? 'nur Fahrplan' : 'pünktlich';
+    const m0 = d0 ? inM(d0) : 0;
+    w('rail', 'transit', 'wide', 'route', d0 ? `<span class="row2"><span><span class="lb">${ico('train')}S-Bahn ${T.back ? 'nach Hause' : 'zur Arbeit'}</span><span class="big">${d0.cancelled ? 'fällt aus' : m0 === 0 ? 'jetzt' : m0 >= 60 ? hm(d0.real) : `${m0}<small> Min.</small>`}</span><span class="sm"><b style="color:var(--ink)">${hm(d0.real)}</b> ${esc(d0.line)} ${dest(d0)}${d0.gl ? ' · Gl. ' + esc(d0.gl) : ''}</span><span class="sm"><b style="color:${stc(d0)}">${stt(d0)}</b>${T.stop ? ' · ab ' + esc(T.stop) : ''}</span></span>${rows.length > 1 ? `<span class="nxt">${rows.slice(1).map(d => `<span><b>${hm(d.real)}</b><span>${esc(d.line)} ${dest(d)}</span><i style="background:${stc(d)}" title="${stt(d)}"></i></span>`).join('')}</span>` : ''}</span>`
+      : `<span class="lb">${ico('train')}S-Bahn ${T.back ? 'nach Hause' : 'zur Arbeit'}</span><span class="mid">–</span><span class="sm">keine passenden Abfahrten</span>`, late ? 6 : 3); }
   // Laufen
   if (D.run) { const r = D.run, icons = [...new Set(r.kit.map(kitIcon).filter(Boolean))].slice(0, 5);
     const when = ymd(r.dt) === ymd(now) ? hm(r.dt) : `${WD[r.dt.getDay()]} ${hm(r.dt)}`;
@@ -2612,7 +2619,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-12.20';
+const APP_VERSION = '2026-12-12.21';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
