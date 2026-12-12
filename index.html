@@ -44,7 +44,7 @@ a{color:inherit}
 </head>
 <body data-mode="morgen">
 <div id="intro" aria-hidden="true" hidden><div class="ibx"><svg viewBox="0 0 512 512" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="iXK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2a8f"/><stop offset=".42" stop-color="#b0457f"/><stop offset=".68" stop-color="#f07a5c"/><stop offset=".72" stop-color="#ffab5e"/></linearGradient><radialGradient id="iXG" cx="256" cy="330" r="230" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe2a8" stop-opacity=".85"/><stop offset=".35" stop-color="#ffb070" stop-opacity=".35"/><stop offset="1" stop-color="#ff8a6a" stop-opacity="0"/></radialGradient><linearGradient id="iXS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#ffd98a"/></linearGradient><linearGradient id="iXW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1d63"/><stop offset="1" stop-color="#140f33"/></linearGradient><clipPath id="iXA"><rect x="-2000" y="-2000" width="4512" height="2330"/></clipPath></defs><rect x="-2000" y="-2000" width="4512" height="4512" fill="url(#iXK)"/><circle class="iglow" cx="256" cy="330" r="230" fill="url(#iXG)"/><g clip-path="url(#iXA)"><circle class="isun" cx="256" cy="330" r="100" fill="url(#iXS)"/></g><rect x="-2000" y="330" width="4512" height="2182" fill="url(#iXW)"/><g class="iref" stroke="#ffd98a" stroke-linecap="round" stroke-width="16"><path d="M176 368h160" opacity=".9"/><path d="M206 402h100" opacity=".6"/><path d="M234 434h44" opacity=".35"/></g></svg></div><div class="ittl">Tagesbriefing</div></div>
-<script>(function(){try{var r=matchMedia('(prefers-reduced-motion: reduce)').matches;if(r||sessionStorage.getItem('introDone'))return;sessionStorage.setItem('introDone','1');document.getElementById('intro').hidden=false;document.documentElement.classList.add('introing');}catch(e){}})();</script>
+<script>(function(){try{var r=matchMedia('(prefers-reduced-motion: reduce)').matches;if(r||sessionStorage.getItem('introDone'))return;sessionStorage.setItem('introDone','1');document.getElementById('intro').hidden=false;var m=document.querySelector('meta[name=theme-color]');if(m)m.content='#0f0b26';document.documentElement.classList.add('introing');}catch(e){}})();</script>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
@@ -333,17 +333,17 @@ body[data-dark="1"] .w{background:color-mix(in srgb,var(--wc) 13%,#0f141d);box-s
 .w .nxt>span{display:grid;grid-template-columns:auto minmax(0,1fr) 8px;gap:8px;align-items:center;font-size:13.5px}.w .nxt b{color:var(--ink);font-weight:700}.w .nxt>span>span{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.w .nxt i{width:8px;height:8px;border-radius:50%}
 #intro[hidden]{display:none}
 #intro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0f0b26;overflow:hidden;cursor:pointer}
-#intro .ibx{--sz:min(34vw,150px);width:var(--sz);height:var(--sz);border-radius:23%;overflow:hidden;box-shadow:0 20px 60px rgba(255,140,90,.25);animation:ibGrow .75s .55s cubic-bezier(.75,0,.2,1) forwards;will-change:transform,border-radius}
+#intro .ibx{--sz:128px;width:var(--sz);height:var(--sz);margin-top:calc(-1 * env(safe-area-inset-top, 0px) - 12px);overflow:hidden;animation:ibGrow .75s .6s cubic-bezier(.75,0,.2,1) forwards;will-change:transform}
 #intro .ibx svg{display:block;width:100%;height:100%}
-#intro .isun{transform-box:fill-box;transform-origin:center;animation:iSun .8s .05s cubic-bezier(.2,.8,.2,1) both}
+#intro .isun{transform-box:fill-box;transform-origin:center;animation:iSun 1.2s .1s cubic-bezier(.3,0,.2,1) both}
 #intro .iglow{transform-box:fill-box;transform-origin:center;animation:iGlow 1.2s ease-out both}
 #intro .iref path{transform-box:fill-box;transform-origin:center;animation:iRef .7s .3s ease-out both}
-#intro .ittl{position:absolute;bottom:calc(9vh + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#fff;font-weight:700;font-size:20px;letter-spacing:.01em;animation:iFade .35s .45s ease forwards}
+#intro .ittl{position:absolute;bottom:calc(6.5vh - 12px);left:0;right:0;text-align:center;color:#fff;font-family:Roboto,'Roboto Condensed',system-ui,sans-serif;font-weight:700;font-size:21px;letter-spacing:0;animation:iFade .35s .55s ease forwards}
 #intro.out{animation:iOut .45s ease forwards}
-@keyframes iSun{from{transform:translateY(62%)}to{transform:none}}
-@keyframes iGlow{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
-@keyframes iRef{from{opacity:0;transform:scaleX(.2)}to{opacity:1;transform:none}}
-@keyframes ibGrow{to{transform:scale(var(--cover,8));border-radius:0;box-shadow:none}}
+@keyframes iSun{from{transform:none}to{transform:translateY(-10%)}}
+@keyframes iGlow{from{opacity:1;transform:none}to{opacity:1;transform:scale(1.35)}}
+@keyframes iRef{0%{transform:none}50%{transform:scaleX(1.25)}100%{transform:scaleX(1.1)}}
+@keyframes ibGrow{to{transform:scale(var(--cover,8))}}
 @keyframes iFade{to{opacity:0;transform:translateY(8px)}}
 @keyframes iOut{to{opacity:0;visibility:hidden}}
 html.introing,html.introing body{overflow:hidden}
@@ -2643,7 +2643,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-12.22';
+const APP_VERSION = '2026-12-12.23';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
@@ -2690,8 +2690,9 @@ boot();
   const el = document.getElementById('intro'); if (!el || el.hidden) return;
   const box = el.querySelector('.ibx'), sz = box.getBoundingClientRect().width || 150;
   box.style.setProperty('--cover', (Math.hypot(innerWidth, innerHeight) / sz * 1.05).toFixed(2));
+  const tcm = document.querySelector('meta[name=theme-color]'), tc = tcm.content; tcm.content = '#0f0b26';
   let done = false;
-  const finish = () => { if (done) return; done = true;
+  const finish = () => { if (done) return; done = true; tcm.content = tc;
     document.querySelectorAll('#widgets>.w').forEach((w, i) => w.style.setProperty('--i', i + 1));
     document.body.classList.add('intro-in'); el.classList.add('out');
     document.documentElement.classList.remove('introing');
