@@ -742,7 +742,8 @@ body[data-dark="1"] .primary,body[data-dark="1"] .daychips button[aria-pressed=t
           <div class="daychips" id="sDays"><button type="button" data-d="1" aria-pressed="false">Mo</button><button type="button" data-d="2" aria-pressed="false">Di</button><button type="button" data-d="3" aria-pressed="false">Mi</button><button type="button" data-d="4" aria-pressed="false">Do</button><button type="button" data-d="5" aria-pressed="false">Fr</button><button type="button" data-d="6" aria-pressed="false">Sa</button><button type="button" data-d="0" aria-pressed="false">So</button></div></div>
       </div>
       <div class="grp2"><h4>Wetter</h4>
-        <label>Wetter für<select id="sWxLoc"><option value="gps">aktuellen Standort des Geräts</option><option value="home">Wohnort</option></select><small>Der Standort wird auf ca. 1 km gerundet und nur für Wetter und Ortsnamen abgefragt. Ohne Freigabe gilt der Wohnort.</small></label>
+        <label>Wetter für<select id="sWxLoc"><option value="gps">aktuellen Standort des Geräts</option><option value="home">Wohnort</option></select><small>Der Standort wird auf ca. 1 km gerundet und nur für Wetter, Sprit und Ortsnamen abgefragt. Ohne Freigabe oder bei ungenauer Ortung gilt der Wohnort.</small></label>
+        <label>Standort auf diesem Gerät<select id="sDevLoc"><option value="auto">automatisch ermitteln</option><option value="home">immer Zuhause</option><option value="work">immer Arbeit</option></select><small>Gilt nur für dieses Gerät und wird nicht abgeglichen – praktisch für den PC, der seinen Ort nur grob über die Internetverbindung kennt.</small></label>
       </div>
       <div class="grp2"><h4>Urlaub &amp; freie Tage</h4>
         <label>Urlaub<textarea id="sUrlaub" rows="3" placeholder="23.12.2026 - 06.01.2027&#10;14.05.2027"></textarea><small>je Zeile ein Datum oder Zeitraum – Feiertage in Bayern erkennt das Briefing selbst</small></label>
@@ -1425,10 +1426,15 @@ function mergeModels(j, pri, sec) {
   return j;
 }
 /* Wetter-Ort: Standort des Geräts (gerundet auf ca. 1 km), sonst Wohnort */
+// Pro Gerät (wird nicht abgeglichen): auto | home | work
+const devLoc = () => { try { return localStorage.getItem('briefing-devloc') || 'auto'; } catch { return 'auto'; } };
 function wxPos() {
+  const dl = devLoc(), fix = dl === 'home' ? S.home : dl === 'work' ? S.work : null;
+  if (fix) return Promise.resolve(fix.lat != null ? {lat: fix.lat, lon: fix.lon, fixed: dl} : null);
   return new Promise(res => {
     if (!navigator.geolocation) return res(null);
-    navigator.geolocation.getCurrentPosition(p => res({lat: p.coords.latitude, lon: p.coords.longitude}), () => res(null), {enableHighAccuracy: false, timeout: 8000, maximumAge: 15 * 60e3});
+    // Ungenaue Ortung (nur über die Internetverbindung, typisch am PC) taugt nicht – dann gilt der Wohnort
+    navigator.geolocation.getCurrentPosition(p => { D.geoAcc = p.coords.accuracy; res(p.coords.accuracy > 3000 ? null : {lat: p.coords.latitude, lon: p.coords.longitude}); }, () => res(null), {enableHighAccuracy: false, timeout: 8000, maximumAge: 15 * 60e3});
   });
 }
 async function placeName(lat, lon) {
@@ -1445,6 +1451,8 @@ async function wxPlace() {
   const home = {lat: S.home.lat, lon: S.home.lon, name: '', src: 'home'};
   if (S.wxLoc === 'home') return home;
   const p = await wxPos();
+  if (p?.fixed === 'home') return home;
+  if (p?.fixed === 'work') return {lat: S.work.lat, lon: S.work.lon, name: shortLoc(S.work.addr).split(' · ')[0] || 'Arbeit', src: 'work'};
   if (!p) { D.wxGeoErr = true; return home; }
   D.wxGeoErr = false;
   const lat = Math.round(p.lat * 100) / 100, lon = Math.round(p.lon * 100) / 100;   // ca. 1 km genau reicht fürs Wetter
@@ -2346,7 +2354,7 @@ $('#btnRefresh').addEventListener('click', () => { incAt = 0; tick(true); });
 const F = {sHome: 'home', sWork: 'work', sArrive: 'arrive', sSwitch: 'switchAt', sWorkCal: 'workCal', sWasteUrl: 'wasteUrl', sWxLoc: 'wxLoc', sTT: 'tt', sGK: 'gk', sTtsV: 'ttsVoice', sTtsK: 'ttsKey', sTK: 'tk', sFuel: 'fuel', sFuelRad: 'fuelRad', sFuelSort: 'fuelSort', sLine: 'line', sStA: 'stA', sDirA: 'dirA', sStB: 'stB', sDirB: 'dirB', sEvaA: 'evaA', sEvaB: 'evaB', sPtFrom: 'ptFrom', sPtFromWalk: 'ptFromWalk', sPtTo: 'ptTo', sPtToWalk: 'ptToWalk', sProxy: 'proxy', sRunM: 'runM', sRunE: 'runE', sRunS: 'runS', sFeeds: 'feeds', sNewsAge: 'newsAge', sIcs: 'ics', sBday: 'bday', sUrlaub: 'urlaub', sEvt: 'evt', sSyncKey: 'syncKey'};
 const pushDef = () => Object.assign({on: false, leave: true, jam: true, warn: true, lead: 15}, S.push || {});
 function fillForm() {
-  bakRender();
+  bakRender(); $('#sDevLoc').value = devLoc();
   fillVoices();
   { const P = pushDef(); $('#sPushOpt').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', P[b.dataset.k] !== false)); $('#sPushLead').value = String(P.lead); pushUI(); }
   for (const [id, k] of Object.entries(F)) $('#' + id).value = typeof S[k] === 'object' ? S[k].addr : S[k];
@@ -2443,6 +2451,7 @@ $('#sWasteDel').addEventListener('click', () => { try { localStorage.removeItem(
 $('#bSync').addEventListener('click', async () => { S.syncKey = $('#sSyncKey').value.trim(); S.proxy = $('#sProxy').value.trim(); save(); syncInfo('Gleiche ab …');
   if (await syncPull(false)) { $('#dlg').close(); curMode = null; tick(true); } });
 $('#bCancel').addEventListener('click', () => $('#dlg').close());
+$('#sDevLoc').addEventListener('change', e => { try { localStorage.setItem('briefing-devloc', e.target.value); } catch {} });
 $('#bakList').addEventListener('click', e => { const b = e.target.closest('[data-bak]'); if (b && confirm('Diese Sicherung wiederherstellen? Sie gilt dann auch für deine anderen Geräte.')) bakRestore(+b.dataset.bak); });
 $('#sForm').addEventListener('submit', e => {
   e.preventDefault();
@@ -2696,7 +2705,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-13.1';
+const APP_VERSION = '2026-12-13.2';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
