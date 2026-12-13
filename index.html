@@ -517,7 +517,9 @@ dialog button:focus:not(:focus-visible){outline:none;box-shadow:none}
 .binbs{display:inline-flex;gap:4px;flex:none}.wc .binbs,.binchip .binbs{gap:2px}
 .binb{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:8px;background:var(--bc);color:var(--bf);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}.binb .i{width:18px;height:18px;stroke-width:2}
 .wc .binb{width:18px;height:18px;border-radius:5px;margin-left:-4px}.wc .binb .i{width:12px;height:12px}
-.binchip{display:inline-flex!important;align-items:center;gap:6px}.binchip .binb{width:18px;height:18px;border-radius:5px}.binchip .binb .i{width:12px;height:12px}
+.binchip{display:flex!important;flex-direction:column;align-items:flex-start;gap:6px;max-width:100%;box-sizing:border-box;line-height:1.3;padding:8px 10px!important}.binchip>span:last-child{min-width:0;font-weight:600}.binchip>span:last-child b{display:block;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;opacity:.85}.binchip .binb{width:22px!important;height:22px!important;border-radius:6px!important}.binchip .binb .i{width:14px!important;height:14px!important}
+.w .binhero{display:block;margin-top:12px}.w .binhero .binbs{gap:6px}.w .binhero .binb{width:40px;height:40px;border-radius:11px}.w .binhero .binb .i{width:24px;height:24px}
+.w .wname{display:block;font-size:20px;font-weight:800;line-height:1.2;margin-top:10px;color:var(--ink);overflow-wrap:anywhere}.binchip .binb{width:18px;height:18px;border-radius:5px}.binchip .binb .i{width:12px;height:12px}
 .waste.now{background:color-mix(in srgb,var(--warn) 16%,transparent);font-weight:600}
 .waste.now>.i{color:var(--warn)}.binb .i{color:var(--bf)!important}
 </style>
@@ -2673,7 +2675,10 @@ function renderWidgets() {
   // Termine
   if (D.events) { const tv = $('#teV').textContent, ts = $('#teS').textContent, tk = $('#teK').textContent;
     const waste = D.events.find(e => e.kind === 'muell' && (ymd(e.start) === ymd(addDays(now, 1)) || ymd(e.start) === ymd(now)));
-    w('cal', 'events', '', 'cal', `<span class="lb">${ico('cal')}${esc(tk || 'Termine')}</span>${(() => { const m = (tv || '').match(/^(.+?) (\d{1,2}:\d{2}) Uhr$/); return m ? `<span class="mid">${esc(m[1])}</span><span class="sm"><b style="color:var(--ink)">${m[2]} Uhr</b> · ${esc(ts)}</span>` : `<span class="mid">${esc(tv || 'frei')}</span><span class="sm">${esc(ts)}</span>`; })()}${waste ? `<span class="chip binchip">${binBadge(waste.title)}${ymd(waste.start) === ymd(now) ? 'Heute' : 'Morgen'}: ${esc(waste.title)}</span>` : ''}`, late ? 3 : 6); }
+    if (waste && ts && ts.includes(waste.title)) { const tm = (tv || '').match(/\d{1,2}:\d{2}/);
+      w('cal', 'events', '', 'cal', `<span class="lb">${ico('cal')}${esc(tk || 'Termine')}</span><span class="binhero">${binBadge(waste.title)}</span><span class="wname">${esc(waste.title).replace(/\//g, '/<wbr>')}</span><span class="sm">${tm ? `<b style="color:var(--ink)">${tm[0]} Uhr</b> · ` : ''}${ymd(waste.start) === ymd(now) ? 'Tonne raus' : 'abends rausstellen'}</span>`, late ? 3 : 6);
+    } else
+    w('cal', 'events', '', 'cal', `<span class="lb">${ico('cal')}${esc(tk || 'Termine')}</span>${(() => { const m = (tv || '').match(/^(.+?) (\d{1,2}:\d{2}) Uhr$/); return m ? `<span class="mid">${esc(m[1])}</span><span class="sm"><b style="color:var(--ink)">${m[2]} Uhr</b> · ${esc(ts)}</span>` : `<span class="mid">${esc(tv || 'frei')}</span><span class="sm">${esc(ts)}</span>`; })()}${waste ? `<span class="chip binchip">${binBadge(waste.title)}<span><b>${ymd(waste.start) === ymd(now) ? 'Heute' : 'Morgen'}</b> ${esc(waste.title).replace(/\//g, '/<wbr>')}</span></span>` : ''}`, late ? 3 : 6); }
   // Nachrichten: Top-Schlagzeilen (am Wochenende mehr) plus die neueste Meldung aus der Region
   if (D.news) { const tabs = Object.keys(D.news), byDate = t => (D.news[t] || []).slice().sort((a, b) => b.date - a.date);
     const topTab = tabs.includes('Schlagzeilen') ? 'Schlagzeilen' : tabs[0], top = byDate(topTab), nFree = freeReason(now) ? 5 : 4;
@@ -2708,7 +2713,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-13.4';
+const APP_VERSION = '2026-12-13.5';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
