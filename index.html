@@ -376,6 +376,8 @@ dialog button:focus:not(:focus-visible){outline:none;box-shadow:none}
 #sheet .card{box-shadow:none!important;background:transparent}
 #sheet .morebtn,#sheet .chev{display:none!important}
 #sheet .tog{pointer-events:none}
+@media(min-width:701px){dialog#sheet{width:min(1480px,94vw);min-height:min(820px,88vh);max-height:94vh}#sheetBody{flex:1;padding:4px 18px 18px}}
+@media(min-width:1300px){#sheet .xbig{font-size:68px}#sheet .xttl{font-size:28px}#sheet .rstats b{font-size:19px}#sheet .rstats .i{width:24px;height:24px}#sheet .rwx svg{width:104px;height:104px}#sheet .hcell svg{width:40px;height:40px}}
 @media(max-width:700px){dialog#sheet{width:100vw;max-width:100vw;margin:auto 0 0;max-height:90dvh;border-radius:24px 24px 0 0}}
 </style>
 <main class="board" id="board">
@@ -2694,6 +2696,7 @@ function openSheet(key) {
   $('#sheetBody .statcard')?.remove();
   $('#sheetBody').appendChild(sec); sheetSec = sec;
   $('#sheetTitle').textContent = (sec.querySelector('.ttl')?.textContent || '').trim(); $('#sheet').classList.remove('scrolled');
+  if (matchMedia('(min-width:1100px)').matches) sec.querySelectorAll('details.rmore').forEach(d => { if (!d.hidden && !d.open) d.open = true; }); // am PC ist Platz: alles aufgeklappt
   $('#sheet').showModal(); $('#sheetBody').scrollTop = 0;
   refreshMaps(sec);
   if (key === 'weather' && rMap) setTimeout(() => rMap.invalidateSize(), 80);
@@ -2705,7 +2708,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-13.2';
+const APP_VERSION = '2026-12-13.4';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
