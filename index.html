@@ -353,6 +353,7 @@ html.introing,html.introing body{overflow:hidden}
 @keyframes enterHero{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
 @keyframes enterUp{from{opacity:0;transform:translateY(22px) scale(.98)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#intro{display:none}.intro-in *{animation:none!important}}
+.baklist li{display:flex;align-items:center;justify-content:space-between;gap:10px}.baklist button{flex:none;padding:6px 12px;font-size:13px}
 .led{background:#05070b!important;color:#e9eef6}
 .led .lb{color:#9aa3b2!important}
 .led .brd{font-family:'JetBrains Mono',ui-monospace,monospace;color:#ffd23f;font-size:15px;margin-top:10px;display:grid;grid-template-columns:52px minmax(0,1fr) auto;row-gap:7px;column-gap:8px}
@@ -848,6 +849,10 @@ body[data-dark="1"] .primary,body[data-dark="1"] .daychips button[aria-pressed=t
         <div class="keyrow"><input id="sSyncKey" type="password" autocomplete="off" placeholder="Abgleich-Schlüssel"><button type="button" data-show="sSyncKey">Zeigen</button></div>
         <small class="mute">Gleicher Schlüssel wie im Worker (Variable SYNC_KEY) und auf allen Geräten. Einstellungen und Abfuhrkalender werden dann automatisch abgeglichen.</small>
         <div class="row"><span class="small mute" id="syncInfo">Noch nicht abgeglichen.</span><button type="button" class="ghost" id="bSync">Jetzt abgleichen</button></div>
+      </div>
+      <div class="grp2"><h4>Sicherungen</h4>
+        <small class="mute">Bevor ein anderes Gerät oder ein Import deine Einstellungen ersetzt, wird dein Stand hier gespeichert (die letzten 5).</small>
+        <ul class="list baklist" id="bakList"></ul>
       </div>
       <div class="grp2"><h4>Benachrichtigungen <span class="stat" id="stPush"></span></h4>
         <small class="mute">Dein Worker prüft alle 5 Minuten und meldet sich nur, wenn es zählt. Braucht den Abgleich oben und im Worker den Zeitplan „*/5 * * * *“.</small>
@@ -2203,11 +2208,55 @@ async function syncReq(method, body) {
   const r = await fetch(base + '/sync', {method, headers: {'X-Sync-Key': S.syncKey, 'Content-Type': 'application/json'}, body});
   const t = await r.text(); if (!r.ok) throw new Error(`HTTP ${r.status}${t ? ' – ' + t : ''}`); return t;
 }
+// Sicherungen: vor jedem Überschreiben durch das andere Gerät (oder Import) wird der eigene Stand lokal aufgehoben
+const BAK = 'briefing-bak';
+function bakList() { try { return JSON.parse(localStorage.getItem(BAK) || '[]'); } catch { return []; } }
+function bakSave(why) {
+  try { if (!S.home?.addr && !S.work?.addr && !S.ics && !S.feeds) return; // leerer Stand lohnt keine Sicherung
+    const l = bakList(), snap = JSON.stringify(S);
+    if (l[0] && l[0].s === snap) return;
+    l.unshift({at: Date.now(), why, s: snap, w: wasteLoad() || ''});
+    localStorage.setItem(BAK, JSON.stringify(l.slice(0, 5))); } catch {}
+}
+function bakRender() {
+  const el = $('#bakList'); if (!el) return; const l = bakList();
+  el.innerHTML = l.length ? l.map((b, i) => { let o = {}; try { o = JSON.parse(b.s); } catch {}
+    return `<li><span>${new Date(b.at).toLocaleString('de-DE', {weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit'})}<span class="small mute" style="display:block">${esc(b.why)}${o.home?.addr ? ' · Zuhause: ' + esc(shortLoc ? shortLoc(o.home.addr) : o.home.addr) : ''}</span></span><button type="button" class="ghost" data-bak="${i}">Wiederherstellen</button></li>`; }).join('')
+    : '<li class="mute">Noch keine Sicherung. Sie entsteht automatisch, bevor ein anderes Gerät deine Einstellungen ersetzt.</li>';
+}
+function bakRestore(i) {
+  const b = bakList()[i]; if (!b) return;
+  bakSave('Stand vor dem Wiederherstellen');
+  const keep = {syncKey: S.syncKey, proxy: S.proxy};
+  S = Object.assign({}, DEF, JSON.parse(b.s), keep);
+  try { if (b.w) localStorage.setItem('briefing-waste', b.w); } catch {}
+  S.updatedAt = Date.now(); save(); syncPush(); fillForm(); bakRender();
+  syncInfo('Sicherung wiederhergestellt und an deine anderen Geräte verteilt');
+  curMode = null; tick(true);
+}
+const synced = () => { try { return localStorage.getItem('briefing-synced') === S.syncKey; } catch { return true; } };
+const markSynced = () => { try { localStorage.setItem('briefing-synced', S.syncKey); } catch {} };
+// Erster Abgleich auf einem Gerät: nie blind hochladen. Liegt im Worker schon ein Stand, wird gefragt.
+async function firstSync(j) {
+  const remote = j && j.settings && (j.settings.home?.addr || j.settings.work?.addr || j.settings.ics);
+  const local = S.home?.addr || S.work?.addr || S.ics;
+  if (remote && local && j.settings.home?.addr === S.home?.addr && j.settings.work?.addr === S.work?.addr) { markSynced(); return null; } // beide Geräte haben schon denselben Stand
+  let take = !!remote;
+  if (remote && local) take = confirm('Auf deinem anderen Gerät sind schon Einstellungen gespeichert.\n\nOK = diese hier übernehmen (deine jetzigen werden gesichert)\nAbbrechen = die Einstellungen von diesem Gerät für alle Geräte verwenden');
+  markSynced();
+  if (take) { bakSave('Vor dem ersten Abgleich'); const keep = {syncKey: S.syncKey, proxy: S.proxy};
+    S = Object.assign({}, DEF, j.settings, keep, {updatedAt: j.updatedAt || Date.now()}); save();
+    try { if (j.waste) localStorage.setItem('briefing-waste', j.waste); } catch {}
+    syncInfo('Abgeglichen ' + hm(new Date()) + ' Uhr (vom anderen Gerät übernommen)'); return true; }
+  S.updatedAt = Date.now(); save(); await syncPush(true); return false;
+}
 async function syncPull(quiet) {
   if (!workerBase() || !S.syncKey) return false;
   try {
     const j = JSON.parse(await syncReq('GET') || '{}'); syncPull.err = '';
+    if (!synced()) { const r = await firstSync(j); if (r !== null) { updateStamp?.(); return r; } }
     if (j.updatedAt && j.updatedAt > (S.updatedAt || 0)) {
+      bakSave('Bevor ein anderes Gerät übernommen wurde');
       const keep = {syncKey: S.syncKey, proxy: S.proxy};
       S = Object.assign({}, DEF, j.settings || {}, keep, {updatedAt: j.updatedAt}); if (migrate()) { save(); setTimeout(touch, 0); } else save();
       try { if (j.waste) localStorage.setItem('briefing-waste', j.waste); else if (j.waste === '') localStorage.removeItem('briefing-waste'); } catch {}
@@ -2220,8 +2269,9 @@ async function syncPull(quiet) {
   updateStamp?.();
   return false;
 }
-async function syncPush() {
+async function syncPush(force) {
   if (!workerBase() || !S.syncKey) return;
+  if (!force && !synced()) { if (await syncPull(true)) { fillForm?.(); curMode = null; tick(true); } return; }
   try {
     S.updatedAt = S.updatedAt || Date.now(); save();
     const {syncKey, ...settings} = S;
@@ -2296,6 +2346,7 @@ $('#btnRefresh').addEventListener('click', () => { incAt = 0; tick(true); });
 const F = {sHome: 'home', sWork: 'work', sArrive: 'arrive', sSwitch: 'switchAt', sWorkCal: 'workCal', sWasteUrl: 'wasteUrl', sWxLoc: 'wxLoc', sTT: 'tt', sGK: 'gk', sTtsV: 'ttsVoice', sTtsK: 'ttsKey', sTK: 'tk', sFuel: 'fuel', sFuelRad: 'fuelRad', sFuelSort: 'fuelSort', sLine: 'line', sStA: 'stA', sDirA: 'dirA', sStB: 'stB', sDirB: 'dirB', sEvaA: 'evaA', sEvaB: 'evaB', sPtFrom: 'ptFrom', sPtFromWalk: 'ptFromWalk', sPtTo: 'ptTo', sPtToWalk: 'ptToWalk', sProxy: 'proxy', sRunM: 'runM', sRunE: 'runE', sRunS: 'runS', sFeeds: 'feeds', sNewsAge: 'newsAge', sIcs: 'ics', sBday: 'bday', sUrlaub: 'urlaub', sEvt: 'evt', sSyncKey: 'syncKey'};
 const pushDef = () => Object.assign({on: false, leave: true, jam: true, warn: true, lead: 15}, S.push || {});
 function fillForm() {
+  bakRender();
   fillVoices();
   { const P = pushDef(); $('#sPushOpt').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', P[b.dataset.k] !== false)); $('#sPushLead').value = String(P.lead); pushUI(); }
   for (const [id, k] of Object.entries(F)) $('#' + id).value = typeof S[k] === 'object' ? S[k].addr : S[k];
@@ -2392,6 +2443,7 @@ $('#sWasteDel').addEventListener('click', () => { try { localStorage.removeItem(
 $('#bSync').addEventListener('click', async () => { S.syncKey = $('#sSyncKey').value.trim(); S.proxy = $('#sProxy').value.trim(); save(); syncInfo('Gleiche ab …');
   if (await syncPull(false)) { $('#dlg').close(); curMode = null; tick(true); } });
 $('#bCancel').addEventListener('click', () => $('#dlg').close());
+$('#bakList').addEventListener('click', e => { const b = e.target.closest('[data-bak]'); if (b && confirm('Diese Sicherung wiederherstellen? Sie gilt dann auch für deine anderen Geräte.')) bakRestore(+b.dataset.bak); });
 $('#sForm').addEventListener('submit', e => {
   e.preventDefault();
   for (const [id, k] of Object.entries(F)) {
@@ -2409,7 +2461,7 @@ $('#sForm').addEventListener('submit', e => {
   syncPush();
 });
 $('#bExport').addEventListener('click', async () => { const t = JSON.stringify(S); $('#sJson').value = t; try { await navigator.clipboard.writeText(t); $('#bExport').textContent = 'Kopiert'; } catch { $('#sJson').select(); } });
-$('#bImport').addEventListener('click', () => { try { S = Object.assign({}, DEF, JSON.parse($('#sJson').value)); save(); fillForm(); $('#bImport').textContent = 'Importiert'; } catch { $('#bImport').textContent = 'Ungültig'; } });
+$('#bImport').addEventListener('click', () => { try { const n = JSON.parse($('#sJson').value); bakSave('Vor dem Import'); S = Object.assign({}, DEF, n); save(); fillForm(); $('#bImport').textContent = 'Importiert'; } catch { $('#bImport').textContent = 'Ungültig'; } });
 
 /* ---------- Hell / Dunkel ---------- */
 const THEMES = {auto: ['i-auto', 'Automatisch (nach Tageszeit)'], light: ['i-sun', 'Hell'], dark: ['i-moon', 'Dunkel']};
@@ -2644,7 +2696,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-12.25';
+const APP_VERSION = '2026-12-13.1';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
