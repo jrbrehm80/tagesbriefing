@@ -1304,7 +1304,7 @@ function localISO(d) { const o = -d.getTimezoneOffset(); return `${ymd(d)}T${hm(
 function renderCommute() {
   const R = D.route, b = R.best, now = new Date();
   const acc = getComputedStyle(document.body).getPropertyValue('--acc').trim() || '#0a5cff';
-  const RC = [acc, '#8a8f99', '#b3b8c2'];
+  const RC = [acc, '#d946ef', '#7c3aed'];  // Magenta/Violett: hebt sich vom Kartengrün und den Verkehrsfarben ab
   $('#cTitle').textContent = R.label;
   $('#cFlip span').textContent = flip ? 'Zurück zur Automatik' : (R.dir === 'home' ? 'Stattdessen: zur Arbeit' : 'Stattdessen: nach Hause');
   $('#cTime').textContent = Math.round(b.sec/60);
@@ -1360,7 +1360,7 @@ function renderCommute() {
     if (S.tt) L.tileLayer(`https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${encodeURIComponent(S.tt)}`, {opacity: .85, maxZoom: 18}).addTo(cMap);
   }
   if (cLayers) cLayers.remove();
-  const lines = R.routes.map((r, i) => L.polyline(r.pts, {color: RC[i], weight: i ? 4 : 6, opacity: i ? .7 : .95})).reverse();
+  const lines = R.routes.map((r, i) => L.polyline(r.pts, {color: RC[i], weight: i ? 5 : 6, opacity: i ? .9 : .95})).reverse();
   cLayers = L.layerGroup(lines)
     .addLayer(L.circleMarker([R.from.lat, R.from.lon], {radius: 7, color: '#fff', weight: 2, fillColor: '#222', fillOpacity: 1}))
     .addLayer(L.circleMarker([R.to.lat, R.to.lon], {radius: 8, color: '#fff', weight: 2, fillColor: acc, fillOpacity: 1})).addTo(cMap);
@@ -2713,7 +2713,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-13.5';
+const APP_VERSION = '2026-12-15.1';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
