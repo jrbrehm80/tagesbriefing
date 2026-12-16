@@ -2564,7 +2564,8 @@ function renderDay() {
   ch.innerHTML = `<svg class="i"><use href="#i-${home ? 'home' : 'car'}"/></svg>${home ? 'Homeoffice' : 'Büro'}`;
   ch.title = hoCal ? 'Homeoffice laut Kalender' : home ? 'Antippen: doch ins Büro' : 'Antippen: ' + (late ? 'morgen' : 'heute') + ' Homeoffice';
   if (home) add('ganztags', 'Homeoffice', hoCal ? 'laut Kalender – kein Arbeitsweg' : 'kein Arbeitsweg', 'var(--c-route)', false);
-  if (todoKeys.includes('frost') && !home) add('jetzt', 'Scheiben kratzen', '5 Minuten einplanen', 'var(--warn)', true);
+  if (todoKeys.includes('frost') && !home) { const lv = D.route?.leave && ymd(D.route.leave) === ymd(ref) ? new Date(+D.route.leave - 5 * 60e3) : null; // 5 Min. vor dem Losfahren
+    add(lv && lv > now ? lv : 'jetzt', 'Scheiben kratzen', '5 Minuten einplanen', 'var(--warn)', true); }
   if (todoKeys.includes('ice') && !late && !home) add('jetzt', 'Früher losfahren', 'Glättegefahr auf den Straßen', 'var(--warn)', false);
   if (D.route?.leave && ymd(D.route.leave) === ymd(ref) && D.route.leave > new Date(now - 10 * 60e3)) {
     const b = D.route.best, inc = (D.inc || [])[0];
@@ -2713,7 +2714,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-15.1';
+const APP_VERSION = '2026-12-16.1';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
