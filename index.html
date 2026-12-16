@@ -626,6 +626,7 @@ sup.p9{font-size:.58em;vertical-align:.62em;margin-left:1px;line-height:0}
 .etl li.fin::before{background:var(--sc)}
 .etl .t{font-weight:700;color:var(--sc);white-space:nowrap;font-size:14px}.tl .t small{font-weight:600;color:var(--mute)}
 .etl .tx{min-width:0}.etl .tx .s{display:block;font-size:13px;color:var(--mute);margin-top:1px}.etl .tx .s .locl{display:inline}
+.etl .tx .binbs{vertical-align:-6px;margin-right:4px}.etl .tx .binb{width:22px;height:22px;border-radius:6px}.etl .tx .binb .i{width:14px;height:14px}
 .etl .k{font-size:12px;color:var(--mute);font-weight:500}
 #fType{display:none}.xbig sup.p9{font-size:.5em;vertical-align:.8em}.fspark{margin:8px 0 2px;font-size:13px;color:var(--mute)}.fspark svg{display:block;width:100%;height:44px;margin-top:4px}
 .xrows .late{color:var(--warn)}.xrows .bad{color:var(--bad)}.xrows .tm{font-weight:700;font-size:16px;margin-right:8px}
@@ -1785,7 +1786,7 @@ function renderEvents() {
   const now = new Date(), today = dayStart(now), tom = addDays(today, 1), m = mode(), late = m === 'abend' || m === 'nacht';
   const dl = d => ymd(d) === ymd(today) ? 'Heute' : ymd(d) === ymd(tom) ? 'Morgen' : `${WD[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.`;
   const waste = D.events.filter(e => e.kind === 'muell' && e.start >= today).slice(0, 3);
-  { const e = waste[0];
+  { const e = waste.find(x => ['Heute', 'Morgen'].includes(dl(x.start)));
     $('#eWaste').innerHTML = e ? (() => { const t = dl(e.start), urgent = (t === 'Morgen' && late) || (t === 'Heute' && m === 'morgen');
       return `<div class="rnote${urgent ? ' warn' : ''}">${binBadge(e.title)}<span><b>${t === 'Heute' || t === 'Morgen' ? t : t}:</b> ${esc(e.title)}${t === 'Morgen' && late ? ' – heute Abend rausstellen' : ''}</span></div>`; })() : ''; }
   if (waste[0]) setTile('tx', 'Abfuhr', dl(waste[0].start), waste[0].title);
@@ -1799,7 +1800,7 @@ function renderEvents() {
   setTile('te', nextE && dl(nextE.start) === 'Morgen' ? 'Morgen' : nextE && dl(nextE.start) === 'Heute' ? 'Heute' : 'Nächster Termin', nextE ? (nextE.allDay ? (['Heute', 'Morgen'].includes(dl(nextE.start)) ? 'ganztags' : dl(nextE.start)) : (['Heute', 'Morgen'].includes(dl(nextE.start)) ? '' : dl(nextE.start) + ' ') + hm(nextE.start) + ' Uhr') : 'frei', nextE ? nextE.title : 'Keine Termine');
   // Fokus: der nächste Termin groß, der Rest von heute/morgen als Zeitleiste, die nächsten Tage zugeklappt
   const kindTxt = e => KIND[e.kind] || e.cal || '';
-  const row = (e, showDay) => `<li${e.end && e.end < now ? ' class="fin"' : ''}><span class="t">${e.allDay ? '<small>ganztags</small>' : hm(e.start)}</span><span class="tx">${esc(e.title)}${kindTxt(e) ? ` <span class="k">· ${esc(kindTxt(e))}</span>` : ''}${e.loc ? `<span class="s">${locLink(e.loc)}</span>` : ''}</span></li>`;
+  const row = (e, showDay) => e.kind === 'muell' ? `<li><span class="t"><small>Abfuhr</small></span><span class="tx">${binBadge(e.title)} ${esc(e.title)}</span></li>` : `<li${e.end && e.end < now ? ' class="fin"' : ''}><span class="t">${e.allDay ? '<small>ganztags</small>' : hm(e.start)}</span><span class="tx">${esc(e.title)}${kindTxt(e) ? ` <span class="k">· ${esc(kindTxt(e))}</span>` : ''}${e.loc ? `<span class="s">${locLink(e.loc)}</span>` : ''}</span></li>`;
   const byDay = list => { const out = []; list.forEach(e => { const k = ymd(e.start); let g = out.find(x => x.k === k); if (!g) out.push(g = {k, d: e.start, items: []}); g.items.push(e); }); return out; };
   const hero = cand.find(e => !e.allDay && (e.kind === 'kal' || e.kind === 'geb')) || nextE;
   if (hero) {
@@ -1809,9 +1810,11 @@ function renderEvents() {
       <div class="xttl">${esc(hero.title)}</div>
       ${hero.loc || kindTxt(hero) ? `<div class="xmeta">${hero.loc ? `<span class="locl">${locLink(hero.loc)}</span>` : ''}${kindTxt(hero) ? `<span>${esc(kindTxt(hero))}</span>` : ''}</div>` : ''}`;
   } else $('#eHero').innerHTML = `<div class="rhero"><span class="rwhen2">${late ? 'Morgen' : 'Heute & morgen'}</span></div><div class="xttl">Keine Termine</div>`;
-  const near = rest.filter(e => e !== hero && e.start < addDays(today, 2) && (late ? e.start >= tom : true));
+  const shownW = waste.find(x => ['Heute', 'Morgen'].includes(dl(x.start)));
+  const lst = rest.concat(D.events.filter(e => e.kind === 'muell' && e.start >= today && e !== shownW)).sort((a, b) => a.start - b.start);
+  const near = lst.filter(e => e !== hero && e.start < addDays(today, 2) && (late ? e.start >= tom : true));
   $('#eList').innerHTML = byDay(near).map(g => `<div class="etlh">${dl(g.d)}</div><ul class="etl">${g.items.slice(0, 8).map(e => row(e)).join('')}</ul>`).join('');
-  const far = rest.filter(e => e !== hero && e.start >= addDays(today, 2) && e.start < addDays(today, 8));
+  const far = lst.filter(e => e !== hero && e.start >= addDays(today, 2) && e.start < addDays(today, 8));
   $('#eNext').innerHTML = far.length ? byDay(far).map(g => `<div class="etlh">${dl(g.d)}</div><ul class="etl">${g.items.slice(0, 8).map(e => row(e)).join('')}</ul>`).join('') : '<p class="mute">Keine weiteren Termine diese Woche.</p>';
   $('#eNextN').textContent = far.length || '';
   const grp = []; (D.evt || []).forEach(e => { const g = grp.find(x => x.title === e.title); if (g) g.more.push(e); else grp.push({...e, more: []}); });
@@ -2719,7 +2722,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-16.2';
+const APP_VERSION = '2026-12-16.3';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
