@@ -526,8 +526,8 @@ dialog button:focus:not(:focus-visible){outline:none;box-shadow:none}
 <section class="card" id="sec-events">
   <div class="chead"><h2><button class="tog" type="button"><span class="ic"><svg class="i"><use href="#i-cal"/></svg></span><span class="tt"><span class="ttl">Termine</span><span class="peek" id="pk-events"></span></span><svg class="i chev"><use href="#i-down"/></svg></button></h2></div>
   <div class="cbody">
-  <div id="eHero"></div>
   <div id="eWaste"></div>
+  <div id="eHero"></div>
   <div id="eList"><p class="mute">–</p></div>
   <details class="rmore" id="eNextF"><summary>Nächste Tage<span class="cnt" id="eNextN"></span></summary><div id="eNext"></div></details>
   <details class="rmore" id="eEvtF"><summary>Veranstaltungen in der Nähe<span class="cnt" id="eEvtN"></span></summary><div id="eEvt"></div></details>
@@ -627,6 +627,7 @@ sup.p9{font-size:.58em;vertical-align:.62em;margin-left:1px;line-height:0}
 .etl .t{font-weight:700;color:var(--sc);white-space:nowrap;font-size:14px}.tl .t small{font-weight:600;color:var(--mute)}
 .etl .tx{min-width:0}.etl .tx .s{display:block;font-size:13px;color:var(--mute);margin-top:1px}.etl .tx .s .locl{display:inline}
 .etl .tx .binbs{vertical-align:-6px;margin-right:4px}.etl .tx .binb{width:22px;height:22px;border-radius:6px}.etl .tx .binb .i{width:14px;height:14px}
+#eWaste .rnote{margin:0 0 16px}
 .etl .k{font-size:12px;color:var(--mute);font-weight:500}
 #fType{display:none}.xbig sup.p9{font-size:.5em;vertical-align:.8em}.fspark{margin:8px 0 2px;font-size:13px;color:var(--mute)}.fspark svg{display:block;width:100%;height:44px;margin-top:4px}
 .xrows .late{color:var(--warn)}.xrows .bad{color:var(--bad)}.xrows .tm{font-weight:700;font-size:16px;margin-right:8px}
@@ -1786,7 +1787,7 @@ function renderEvents() {
   const now = new Date(), today = dayStart(now), tom = addDays(today, 1), m = mode(), late = m === 'abend' || m === 'nacht';
   const dl = d => ymd(d) === ymd(today) ? 'Heute' : ymd(d) === ymd(tom) ? 'Morgen' : `${WD[d.getDay()]} ${d.getDate()}.${d.getMonth()+1}.`;
   const waste = D.events.filter(e => e.kind === 'muell' && e.start >= today).slice(0, 3);
-  { const e = waste.find(x => ['Heute', 'Morgen'].includes(dl(x.start)));
+  { const e = waste[0];
     $('#eWaste').innerHTML = e ? (() => { const t = dl(e.start), urgent = (t === 'Morgen' && late) || (t === 'Heute' && m === 'morgen');
       return `<div class="rnote${urgent ? ' warn' : ''}">${binBadge(e.title)}<span><b>${t === 'Heute' || t === 'Morgen' ? t : t}:</b> ${esc(e.title)}${t === 'Morgen' && late ? ' – heute Abend rausstellen' : ''}</span></div>`; })() : ''; }
   if (waste[0]) setTile('tx', 'Abfuhr', dl(waste[0].start), waste[0].title);
@@ -1810,7 +1811,7 @@ function renderEvents() {
       <div class="xttl">${esc(hero.title)}</div>
       ${hero.loc || kindTxt(hero) ? `<div class="xmeta">${hero.loc ? `<span class="locl">${locLink(hero.loc)}</span>` : ''}${kindTxt(hero) ? `<span>${esc(kindTxt(hero))}</span>` : ''}</div>` : ''}`;
   } else $('#eHero').innerHTML = `<div class="rhero"><span class="rwhen2">${late ? 'Morgen' : 'Heute & morgen'}</span></div><div class="xttl">Keine Termine</div>`;
-  const shownW = waste.find(x => ['Heute', 'Morgen'].includes(dl(x.start)));
+  const shownW = waste[0];
   const lst = rest.concat(D.events.filter(e => e.kind === 'muell' && e.start >= today && e !== shownW)).sort((a, b) => a.start - b.start);
   const near = lst.filter(e => e !== hero && e.start < addDays(today, 2) && (late ? e.start >= tom : true));
   $('#eList').innerHTML = byDay(near).map(g => `<div class="etlh">${dl(g.d)}</div><ul class="etl">${g.items.slice(0, 8).map(e => row(e)).join('')}</ul>`).join('');
@@ -2722,7 +2723,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-16.3';
+const APP_VERSION = '2026-12-16.4';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
