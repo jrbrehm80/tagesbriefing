@@ -1471,7 +1471,7 @@ async function loadWeather() {
   if (lat == null) { $('#wErr').textContent = 'Wohnort in den Einstellungen eintragen (Orte) oder Standortfreigabe erlauben.'; return; }
   $('#sec-weather .ttl').textContent = P.name ? `Wetter · ${P.name}` : 'Wetter';
   try {
-    D.weather = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,wind_speed_10m,weather_code,is_day,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,uv_index_max&timezone=Europe%2FBerlin&forecast_days=7&models=icon_seamless,best_match`);
+    D.weather = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,apparent_temperature,precipitation_probability,precipitation,snowfall,wind_speed_10m,weather_code,is_day,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max,uv_index_max&timezone=Europe%2FBerlin&forecast_days=7&models=icon_seamless,best_match`);
     D.weather = mergeModels(D.weather, 'icon_seamless', 'best_match');
     renderWeather(); drawArc();
   } catch (e) { fail('#wErr', 'Wetter', e); }
@@ -1499,7 +1499,7 @@ function uvTag(v, pre = '') {
 function hourly() {
   const w = D.weather.hourly;
   return w.time.map((t, i) => ({t: parseLocal(t), temp: w.temperature_2m[i], app: w.apparent_temperature[i], pp: w.precipitation_probability[i],
-    mm: w.precipitation[i], wind: w.wind_speed_10m[i], code: w.weather_code[i], day: w.is_day[i], uv: w.uv_index ? w.uv_index[i] : null}));
+    mm: w.precipitation[i], wind: w.wind_speed_10m[i], code: w.weather_code[i], day: w.is_day[i], uv: w.uv_index ? w.uv_index[i] : null, snow: w.snowfall ? w.snowfall[i] : null}));
 }
 const wetH = h => h.pp >= 50 || h.mm >= 0.2;
 function renderWeather() {
@@ -2076,6 +2076,9 @@ function buildChecklist() {
   if (D.weather) {
     const H = hourly(), win = H.filter(x => ymd(x.t) === ymd(refD) && x.t.getHours() >= (late ? 6 : now.getHours()) && x.t.getHours() <= 20);
     const morning = H.filter(x => ymd(x.t) === ymd(refD) && x.t.getHours() >= 6 && x.t.getHours() <= 8);
+    // Schnee über Nacht bis 8 Uhr: Schippen (ca. 10 Min.) – egal ob Arbeitstag
+    const snowCm = H.filter(x => x.t >= new Date(Math.max(+now, +refD - 6 * 36e5)) && x.t <= new Date(+refD + 8 * 36e5)).reduce((a, x) => a + (x.snow ?? (isSnow(x.code) ? x.mm : 0)), 0);
+    if ((late || m === 'morgen') && snowCm >= 0.5) items.push(['snow', `Schnee schippen – ca. ${Math.round(snowCm)} cm, 10 Min. einplanen`.replace('ca. 0 cm', 'etwas Neuschnee')]);
     if (workRef && (late || m === 'morgen') && morning.some(x => x.temp <= 0.5)) items.push(['frost', 'Scheiben kratzen – Zeit einplanen']);
     if (win.some(x => x.pp >= 50 || x.mm >= 0.3)) items.push(['rain', win.some(x => x.temp <= 1) ? 'Warme, wasserdichte Jacke' : 'Regenschirm oder Regenjacke']);
     const iceH = H.filter(x => x.t >= now && x.t < new Date(+now + 18 * 36e5)).some((x, i, a) => x.temp <= 1 && (x.pp >= 50 || x.mm >= 0.2 || (a[i - 1] && a[i - 1].mm >= 0.2)));
@@ -2564,6 +2567,8 @@ function renderDay() {
   ch.innerHTML = `<svg class="i"><use href="#i-${home ? 'home' : 'car'}"/></svg>${home ? 'Homeoffice' : 'Büro'}`;
   ch.title = hoCal ? 'Homeoffice laut Kalender' : home ? 'Antippen: doch ins Büro' : 'Antippen: ' + (late ? 'morgen' : 'heute') + ' Homeoffice';
   if (home) add('ganztags', 'Homeoffice', hoCal ? 'laut Kalender – kein Arbeitsweg' : 'kein Arbeitsweg', 'var(--c-route)', false);
+  if (todoKeys.includes('snow')) { const lv = !home && D.route?.leave && ymd(D.route.leave) === ymd(ref) ? new Date(+D.route.leave - 15 * 60e3) : new Date(+ref + 7 * 36e5); // vor dem Kratzen bzw. 7 Uhr
+    add(lv > now ? lv : 'jetzt', 'Schnee schippen', (D.todo.find(x => x[0] === 'snow')[1].match(/ca\. \d+ cm|etwas Neuschnee/) || ['Neuschnee'])[0] + ' · 10 Minuten einplanen', 'var(--warn)', true); }
   if (todoKeys.includes('frost') && !home) { const lv = D.route?.leave && ymd(D.route.leave) === ymd(ref) ? new Date(+D.route.leave - 5 * 60e3) : null; // 5 Min. vor dem Losfahren
     add(lv && lv > now ? lv : 'jetzt', 'Scheiben kratzen', '5 Minuten einplanen', 'var(--warn)', true); }
   if (todoKeys.includes('ice') && !late && !home) add('jetzt', 'Früher losfahren', 'Glättegefahr auf den Straßen', 'var(--warn)', false);
@@ -2596,7 +2601,7 @@ function renderDay() {
   $('#dayList').innerHTML = shown.length ? shown.map((it, i) => `<div class="t${it.big ? ' hot' : ''}">${typeof it.t === 'string' ? it.t : hm(it.t)}</div><div class="ax"><span class="dt${it.big ? ' big' : ''}" style="--dc:${it.c}"></span>${i < shown.length - 1 ? '<span class="ln"></span>' : ''}</div><div class="ev2"><b>${esc(it.b)}</b>${it.s?.loc ? locLink(it.s.loc, it.s.pre) : it.s ? `<span>${esc(it.s)}</span>` : ''}</div>`).join('')
     : `<div></div><div></div><div class="ev2"><b>Nichts Besonderes ${late ? 'morgen' : 'heute'}</b><span>Genieß den Tag.</span></div>`;
   // Denk-an-Punkte ohne feste Uhrzeit
-  const skip = ['frost', 'ice', 'run', 'fuel'];
+  const skip = ['frost', 'ice', 'run', 'fuel', 'snow'];
   const rest = (D.todo || []).filter(([k]) => !skip.includes(k) && !k.startsWith('w') && !k.startsWith('g') && !(k === 'rain' && items.some(x => x.c === 'var(--c-wx)')));
   const key = 'briefing-done-' + ymd(ref); let done = []; try { done = JSON.parse(localStorage.getItem(key) || '[]'); } catch {}
   $('#dayTodo').innerHTML = rest.map(([k, t]) => { const on = done.includes(k); return `<button type="button" data-k="${esc(k)}" aria-pressed="${on}"><svg class="i"><use href="#${on ? 'i-check' : 'i-circle'}"/></svg>${esc(t)}</button>`; }).join('');
@@ -2714,7 +2719,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-16.1';
+const APP_VERSION = '2026-12-16.2';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
