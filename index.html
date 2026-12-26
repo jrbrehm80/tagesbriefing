@@ -315,6 +315,9 @@ body[data-dark="1"] .dayc{box-shadow:0 0 0 1px var(--line)}
 .tl .ev2 span{display:block;font-size:14px;color:var(--mute);margin-top:1px}
 .dtodo{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 6px}
 .dtodo:empty{display:none}
+.dnext{display:flex;align-items:center;gap:8px;width:100%;padding:0;border-radius:0;border-top:1px solid var(--line);background:transparent;color:var(--c-cal);font-size:14px;text-align:left}.dnext[hidden]{display:none}
+.dnext .i{width:18px;height:18px}.dnext span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dnext .i:last-child{transform:rotate(-90deg)}
+.tl .ev2 .binbs{display:inline-flex;margin:0 6px 0 0;vertical-align:-4px}.tl .ev2 .binb{display:inline-grid;width:20px;height:20px;border-radius:6px;margin:0}.tl .ev2 .binb .i{width:13px;height:13px}
 .dtodo button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 12px 0 8px;border-radius:999px;font-size:14px;background:var(--soft)}
 .dtodo button .i{width:18px;height:18px;color:var(--acc)}
 .dtodo button[aria-pressed=true]{opacity:.5;text-decoration:line-through}
@@ -338,7 +341,8 @@ body[data-dark="1"] .w{background:color-mix(in srgb,var(--wc) 13%,#0f141d);box-s
 .w .row2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
 .w svg.gfx{display:block;width:100%;margin-top:8px;flex:none}
 .w .chip{display:inline-block;margin-top:10px;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:600;background:color-mix(in srgb,var(--wc) 14%,transparent);color:var(--wc)}
-.w .icons{display:flex;gap:6px;margin-top:10px;color:var(--wc)}.w .icons .i{flex:0 1 24px;height:24px}
+.w .sm:has(.feel){white-space:nowrap}.w .feel{font-size:20px;font-weight:800;color:var(--ink);margin-right:4px}
+.w .icons{display:flex;gap:8px;color:var(--wc)}.w .icons .i{width:26px;height:26px}
 .w .nxt{display:flex;flex-direction:column;justify-content:center;gap:10px;align-self:stretch;box-sizing:border-box;width:160px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--wc) 12%,transparent)}
 .w .nxt>span{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13.5px}.w .nxt b{color:var(--ink);font-weight:700}.w .nxt>span>span{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.w .nxt i{width:8px;height:8px;border-radius:50%}.w .nxt em{font-style:normal;font-weight:700}
 #intro[hidden]{display:none}
@@ -396,6 +400,7 @@ dialog button:focus:not(:focus-visible){outline:none;box-shadow:none}
     <div class="dsub"><button type="button" id="dayHO" class="hochip" hidden></button><button type="button" id="dayAll" class="dall" hidden>alle</button></div>
     <div class="tl" id="dayList"></div>
     <div class="dtodo" id="dayTodo"></div>
+    <button type="button" id="dayNext" class="dnext" hidden></button>
   </section>
   <div class="widgets" id="widgets"></div>
 </main>
@@ -526,12 +531,9 @@ dialog button:focus:not(:focus-visible){outline:none;box-shadow:none}
 .grp{font-size:13px;font-weight:700;color:var(--mute);margin:16px 0 4px}
 .grp:first-child{margin-top:0}
 .waste{display:flex;gap:10px;align-items:center;border-radius:14px;padding:11px 14px;background:var(--soft);margin-bottom:8px;font-size:15px}
-.binbs{display:inline-flex;gap:4px;flex:none}.wc .binbs,.binchip .binbs{gap:2px}
+.binbs{display:inline-flex;gap:4px;flex:none}.wc .binbs{gap:2px}
 .binb{display:inline-grid;place-items:center;flex:none;width:28px;height:28px;border-radius:8px;background:var(--bc);color:var(--bf);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}.binb .i{width:18px;height:18px;stroke-width:2}
 .wc .binb{width:18px;height:18px;border-radius:5px;margin-left:-4px}.wc .binb .i{width:12px;height:12px}
-.binchip{display:flex!important;flex-direction:column;align-items:flex-start;gap:6px;max-width:100%;box-sizing:border-box;line-height:1.3;padding:8px 10px!important}.binchip>span:last-child{min-width:0;font-weight:600}.binchip>span:last-child b{display:block;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;opacity:.85}.binchip .binb{width:22px!important;height:22px!important;border-radius:6px!important}.binchip .binb .i{width:14px!important;height:14px!important}
-.w .binhero{display:block;margin-top:12px}.w .binhero .binbs{gap:6px}.w .binhero .binb{width:40px;height:40px;border-radius:11px}.w .binhero .binb .i{width:24px;height:24px}
-.w .wname{display:block;font-size:20px;font-weight:800;line-height:1.2;margin-top:10px;color:var(--ink);overflow-wrap:anywhere}.binchip .binb{width:18px;height:18px;border-radius:5px}.binchip .binb .i{width:12px;height:12px}
 .waste.now{background:color-mix(in srgb,var(--warn) 16%,transparent);font-weight:600}
 .waste.now>.i{color:var(--warn)}.binb .i{color:var(--bf)!important}
 </style>
@@ -2595,7 +2597,7 @@ const isWeek = () => weekView ?? (new Date().getDay() === 0 && new Date().getHou
 function renderWeek() {
   const now = new Date(), start = dayStart(now.getDay() === 0 && now.getHours() >= 12 ? addDays(now, 1) : now), dd = D.weather?.daily;
   $('#dayTitle').textContent = 'Deine Woche'; setSeg(true);
-  $('#dayAll').hidden = true; $('#dayHO').hidden = true; $('#dayTodo').innerHTML = '';
+  $('#dayAll').hidden = true; $('#dayHO').hidden = true; $('#dayTodo').innerHTML = ''; dayFoot();
   const days = [...Array(7)].map((_, i) => addDays(start, i));
   const wi = d => dd ? dd.time.indexOf(ymd(d)) : -1;
   const temps = days.map(wi).filter(i => i >= 0).flatMap(i => [dd.temperature_2m_min[i], dd.temperature_2m_max[i]]);
@@ -2625,6 +2627,7 @@ function renderWeek() {
   $('#dayList').innerHTML = `<div class="wkv2">${rows.join('')}</div>`;
   $('#dayList').querySelectorAll('.wrow.can').forEach(r => r.addEventListener('click', e => { if (e.target.closest('a')) return; r.classList.toggle('open'); }));
 }
+const runWord = s => s >= 75 ? 'gute Bedingungen' : s >= 50 ? 'geht so' : 'ungemütlich';
 const minsOf = t => typeof t === 'string' ? -1 : t.getHours() * 60 + t.getMinutes();
 // Ort kompakt: „Name · Stadt“ statt voller Adresse; Antippen öffnet die volle Adresse in Google Maps
 function shortLoc(loc) {
@@ -2652,10 +2655,20 @@ function binTypes(t) {
 }
 const binStyle = t => binTypes(t)[0];
 const binBadge = t => `<span class="binbs">${binTypes(t).map(b => `<span class="binb" style="--bc:${b.c};--bf:${b.fg}"><svg class="i"><use href="#i-${b.ico}"/></svg></span>`).join('')}</span>`;
+// Fußzeile der Übersicht: nächster Termin, der nicht schon im Tagesablauf steht (abends auch der von heute); öffnet die Terminliste
+const nextOther = (evs, ref, late, now) => evs.filter(e => ['kal', 'geb'].includes(e.kind) && evLive(e, now) && ymd(e.start) !== ymd(ref) && (late || e.start > ref)).sort((a, b) => a.start - b.start)[0];
+function dayFoot(ref, late) {
+  const now = new Date(), b = $('#dayNext'), e = ref && nextOther(D.events || [], ref, late, now);
+  const day = e && (ymd(e.start) === ymd(now) ? 'Heute' : ymd(e.start) === ymd(addDays(now, 1)) ? 'Morgen' : `${WD[e.start.getDay()]} ${e.start.getDate()}.${e.start.getMonth() + 1}.`);
+  b.hidden = !D.events;
+  b.innerHTML = `<svg class="i"><use href="#i-cal"/></svg><span>${e ? `${day}${e.allDay ? '' : ' ' + hm(e.start)} · ${esc(e.title)}` : 'Alle Termine'}</span><svg class="i"><use href="#i-down"/></svg>`;
+  b.ariaLabel = (e ? b.textContent.trim() + ' – ' : '') + 'Alle Termine öffnen';
+}
+$('#dayNext').addEventListener('click', () => openSheet('events'));
 function renderDay() {
   if (isWeek()) return renderWeek();
   const now = new Date(), m = mode(), late = m === 'abend' || m === 'nacht', ref = dayStart(late ? addDays(now, 1) : now), items = [];
-  const add = (t, b, s, c, big) => items.push({t, b, s: s || '', c, big});
+  const add = (t, b, s, c, big, bin) => items.push({t, b, s: s || '', c, big, bin});
   const todoKeys = (D.todo || []).map(x => x[0]);
   const work = !freeReason(ref), home = atHome(ref), hoCal = calHO(ref);
   const ch = $('#dayHO'); ch.hidden = !work; ch.setAttribute('aria-pressed', home); ch.disabled = hoCal;
@@ -2682,19 +2695,20 @@ function renderDay() {
   (D.events || []).filter(e => ymd(e.start) === ymd(ref) && ['kal', 'geb'].includes(e.kind) && (dayAll || late || evLive(e, now))).forEach(e =>
     add(e.kind === 'geb' ? 'heute' : e.allDay ? 'ganztags' : e.start, e.kind === 'geb' ? e.title.replace('Geburtstag ', 'Geburtstag: ') : e.title, e.loc ? {loc: e.loc} : e.cal || '', 'var(--c-cal)', e.kind === 'kal' && !e.allDay));
   (D.evt || []).filter(e => e.start && ymd(e.start) === ymd(ref) && (e.allDay || late || e.start > now - 36e5)).slice(0, 2).forEach(e => add(e.allDay ? 'ganztags' : e.start, e.title, e.loc ? {loc: e.loc, pre: 'Veranstaltung'} : 'Veranstaltung', 'var(--c-cal)', false));
-  if (D.run && ymd(D.run.dt) === ymd(ref)) add(D.run.dt, `Laufen · wie ${D.run.runFeel}°`, D.run.kit.slice(0, 3).join(', '), 'var(--c-run)', true);
+  if (D.run && ymd(D.run.dt) === ymd(ref)) add(D.run.dt, `Laufen · wie ${D.run.runFeel}°`, `${Math.round(D.run.x.temp)}° · ${runWord(D.run.score)}`, 'var(--c-run)', true);
   (D.events || []).filter(e => e.kind === 'muell').forEach(e => {
-    if (ymd(e.start) === ymd(addDays(now, 1))) add(late ? 'jetzt' : new Date(+dayStart(now) + 20 * 36e5), `${e.title} rausstellen`, 'Abholung morgen früh', binStyle(e.title).dot);
-    else if (!late && ymd(e.start) === ymd(now) && now.getHours() < 9) add('jetzt', `Heute Abfuhr: ${e.title}`, '', binStyle(e.title).dot);
+    if (ymd(e.start) === ymd(addDays(now, 1))) add(late ? 'jetzt' : new Date(+dayStart(now) + 20 * 36e5), `${e.title} rausstellen`, 'Abholung morgen früh', binStyle(e.title).dot, false, e.title);
+    else if (!late && ymd(e.start) === ymd(now) && now.getHours() < 9) add('jetzt', `Heute Abfuhr: ${e.title}`, 'Tonne raus', binStyle(e.title).dot, false, e.title);
   });
   const rank = t => t === 'jetzt' ? -3 : t === 'heute' ? -2 : t === 'ganztags' ? -1 : minsOf(t);
   items.sort((a, b) => rank(a.t) - rank(b.t));
   D.day = {items, late, ref};
-  const shown = dayAll ? items : items.slice(0, 5);
+  const shown = dayAll ? items : items.length <= 5 ? items : items.filter(x => x.big || x.bin || x.t === 'jetzt' || x.c === 'var(--c-cal)');   // volle Tage: Termine, Müll und Dringendes immer, der Rest hinter „alle“
   $('#dayTitle').textContent = late ? 'Morgen, ' + ref.toLocaleDateString('de-DE', {weekday: 'long'}) : 'Dein Tag'; setSeg(false);
-  $('#dayAll').hidden = items.length <= 5; $('#dayAll').textContent = dayAll ? 'weniger' : `alle ${items.length} ›`;
-  $('#dayList').innerHTML = shown.length ? shown.map((it, i) => `<div class="t${it.big ? ' hot' : ''}">${typeof it.t === 'string' ? it.t : hm(it.t)}</div><div class="ax"><span class="dt${it.big ? ' big' : ''}" style="--dc:${it.c}"></span>${i < shown.length - 1 ? '<span class="ln"></span>' : ''}</div><div class="ev2"><b>${esc(it.b)}</b>${it.s?.loc ? locLink(it.s.loc, it.s.pre) : it.s ? `<span>${esc(it.s)}</span>` : ''}</div>`).join('')
+  $('#dayAll').hidden = !dayAll && shown.length === items.length; $('#dayAll').textContent = dayAll ? 'weniger' : `alle ${items.length} ›`;
+  $('#dayList').innerHTML = shown.length ? shown.map((it, i) => `<div class="t${it.big ? ' hot' : ''}">${typeof it.t === 'string' ? it.t : hm(it.t)}</div><div class="ax"><span class="dt${it.big ? ' big' : ''}" style="--dc:${it.c}"></span>${i < shown.length - 1 ? '<span class="ln"></span>' : ''}</div><div class="ev2"><b>${esc(it.b)}</b>${it.s?.loc ? locLink(it.s.loc, it.s.pre) : it.s ? `<span>${it.bin ? binBadge(it.bin) : ''}${esc(it.s)}</span>` : ''}</div>`).join('')
     : `<div></div><div></div><div class="ev2"><b>Nichts Besonderes ${late ? 'morgen' : 'heute'}</b><span>Genieß den Tag.</span></div>`;
+  dayFoot(ref, late);
   // Denk-an-Punkte ohne feste Uhrzeit
   const skip = ['frost', 'ice', 'run', 'fuel', 'snow'];
   const rest = (D.todo || []).filter(([k]) => !skip.includes(k) && !k.startsWith('w') && !k.startsWith('g') && !(k === 'rain' && items.some(x => x.c === 'var(--c-wx)')));
@@ -2772,14 +2786,7 @@ function renderWidgets() {
   // Laufen
   if (D.run) { const r = D.run, icons = [...new Set(r.kit.map(kitIcon).filter(Boolean))].slice(0, 5);
     const when = ymd(r.dt) === ymd(now) ? hm(r.dt) : `${WD[r.dt.getDay()]} ${hm(r.dt)}`;
-    w('run', 'run', '', 'run', `<span class="lb">${ico('run')}Laufen ${when}</span><span class="mid">wie ${r.runFeel}°</span><span class="sm">${Math.round(r.x.temp)}° · ${r.score >= 75 ? 'gute Bedingungen' : r.score >= 50 ? 'geht so' : 'ungemütlich'}</span><span class="icons" title="${esc(r.kit.join(', '))}">${icons.map(n => `<svg class="i"><use href="#${n}"/></svg>`).join('')}</span>`, late ? 2 : 5); }
-  // Termine
-  if (D.events) { const tv = $('#teV').textContent, ts = $('#teS').textContent, tk = $('#teK').textContent;
-    const waste = D.events.find(e => e.kind === 'muell' && (ymd(e.start) === ymd(addDays(now, 1)) || ymd(e.start) === ymd(now)));
-    if (waste && ts && ts.includes(waste.title)) { const tm = (tv || '').match(/\d{1,2}:\d{2}/);
-      w('cal', 'events', '', 'cal', `<span class="lb">${ico('cal')}${esc(tk || 'Termine')}</span><span class="binhero">${binBadge(waste.title)}</span><span class="wname">${esc(waste.title).replace(/\//g, '/<wbr>')}</span><span class="sm">${tm ? `<b style="color:var(--ink)">${tm[0]} Uhr</b> · ` : ''}${ymd(waste.start) === ymd(now) ? 'Tonne raus' : 'abends rausstellen'}</span>`, late ? 3 : 6);
-    } else
-    w('cal', 'events', '', 'cal', `<span class="lb">${ico('cal')}${esc(tk || 'Termine')}</span>${(() => { const m = (tv || '').match(/^(.+?) (\d{1,2}:\d{2}) Uhr$/); return m ? `<span class="mid">${esc(m[1])}</span><span class="sm"><b style="color:var(--ink)">${m[2]} Uhr</b> · ${esc(ts)}</span>` : `<span class="mid">${esc(tv || 'frei')}</span><span class="sm">${esc(ts)}</span>`; })()}${waste ? `<span class="chip binchip">${binBadge(waste.title)}<span><b>${ymd(waste.start) === ymd(now) ? 'Heute' : 'Morgen'}</b> ${esc(waste.title).replace(/\//g, '/<wbr>')}</span></span>` : ''}`, late ? 3 : 6); }
+    w('run', 'run', 'wide', 'run', `<span class="row2"><span><span class="lb">${ico('run')}Laufen ${when}</span><span class="sm"><b class="feel">wie ${r.runFeel}°</b>· ${runWord(r.score).replace('gute Bedingungen', 'gut')}</span></span><span class="icons" title="${esc(r.kit.join(', '))}">${icons.map(n => `<svg class="i"><use href="#${n}"/></svg>`).join('')}</span></span>`, late ? 2 : 5); }
   // Nachrichten: Top-Schlagzeilen (am Wochenende mehr) plus die neueste Meldung aus der Region
   if (D.news) { const tabs = Object.keys(D.news), byDate = t => (D.news[t] || []).slice().sort((a, b) => b.date - a.date);
     const topTab = tabs.includes('Schlagzeilen') ? 'Schlagzeilen' : tabs[0], top = byDate(topTab), nFree = freeReason(now) ? 5 : 4;
@@ -2789,7 +2796,7 @@ function renderWidgets() {
       (loc ? `<span class="newsloc"><b>${esc(({'Nürnberg & Umland': 'Nürnberg'})[loc[0]] || loc[0])}</b>${esc(loc[1].title)}</span>` : ''), 7); }
   // Freie Tage (Wochenende, Feiertag, Urlaub) – bis zum Abend vor dem nächsten Arbeitstag (z. B. Sonntag 18 Uhr): Wetter, Laufen und Nachrichten nach vorn, Plan B ans Ende
   const free = freeReason(now) && !((late || now.getHours() >= 18) && !freeReason(addDays(now, 1)));
-  if (free || commuteOff()) { const FO = {wx: 1, run: 2, news: 3, cal: 4, fuel: 5, route: 6, rail: 7}; W.forEach(x => x.order = FO[x.key] ?? 9); }
+  if (free || commuteOff()) { const FO = {wx: 1, run: 2, news: 3, fuel: 4, route: 5, rail: 6}; W.forEach(x => x.order = FO[x.key] ?? 9); }
   if (D.weather && D.events) window.__voll = true;   // für die Startanimation
   $('#widgets').innerHTML = W.sort((a, b) => a.order - b.order).map(x => x.html).join('');
 }
@@ -2815,7 +2822,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-26.10';
+const APP_VERSION = '2026-12-26.11';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {

@@ -58,4 +58,11 @@ assert.equal(ser('FREQ=WEEKLY;COUNT=2', undefined, '', one('STATUS:CANCELLED')),
 const radarXY = new Function(cut('const radarXY =', '// Farbe je Zelle') + 'return radarXY')();
 for (const [lat, lon, x, y] of [[55.86208711, 1.463301510, -.5, -.5], [55.84543856, 18.73161645, 1099.5, -.5], [45.68460578, 16.58086935, 1099.5, 1199.5], [45.69642538, 3.566994635, -.5, 1199.5]])
   radarXY(lat, lon).forEach((v, i) => assert.ok(Math.abs(v - [x, y][i]) < .01, `${lat},${lon}: ${v}`));
+// Fußzeile der Übersicht: nächster Termin außerhalb des angezeigten Tages
+{ const nx = new Function(`${cut('const p2 =', 'const toMin')} ${cut('const evLive =', '\n')} ${cut('const nextOther =', '\n')} return nextOther;`)();
+  const ev = (d, h, title, kind = 'kal') => ({start: new Date(2027, 0, d, h), title, kind}), E = [ev(15, 14, 'C'), ev(14, 9, 'Müll', 'muell'), ev(14, 8, 'B'), ev(13, 21, 'A')];
+  const t = (h, ref, late) => nx(E, new Date(2027, 0, ref), late, new Date(2027, 0, 13, h))?.title;
+  assert.equal(t(9, 13, false), 'B');    // tagsüber: heute steht im Ablauf, also morgen
+  assert.equal(t(20, 14, true), 'A');    // abends zeigt der Ablauf morgen, der Termin heute 21 Uhr darf nicht fehlen
+  assert.equal(t(22, 14, true), 'C'); }
 console.log('ok');
