@@ -43,7 +43,7 @@ a{color:inherit}
 </style>
 </head>
 <body data-mode="morgen">
-<div id="intro" aria-hidden="true" hidden><div class="ibx"><svg viewBox="0 0 512 512" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="iXK" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2a8f"/><stop offset=".42" stop-color="#b0457f"/><stop offset=".68" stop-color="#f07a5c"/><stop offset=".72" stop-color="#ffab5e"/></linearGradient><radialGradient id="iXG" cx="256" cy="330" r="230" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe2a8" stop-opacity=".85"/><stop offset=".35" stop-color="#ffb070" stop-opacity=".35"/><stop offset="1" stop-color="#ff8a6a" stop-opacity="0"/></radialGradient><linearGradient id="iXS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#ffd98a"/></linearGradient><linearGradient id="iXW" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b1d63"/><stop offset="1" stop-color="#140f33"/></linearGradient><clipPath id="iXA"><rect x="-2000" y="-2000" width="4512" height="2330"/></clipPath></defs><rect x="-2000" y="-2000" width="4512" height="4512" fill="url(#iXK)"/><circle class="iglow" cx="256" cy="330" r="230" fill="url(#iXG)"/><g clip-path="url(#iXA)"><circle class="isun" cx="256" cy="330" r="100" fill="url(#iXS)"/></g><rect x="-2000" y="330" width="4512" height="2182" fill="url(#iXW)"/><g class="iref" stroke="#ffd98a" stroke-linecap="round" stroke-width="16"><path d="M176 368h160" opacity=".9"/><path d="M206 402h100" opacity=".6"/><path d="M234 434h44" opacity=".35"/></g></svg></div><div class="ittl">Tagesbriefing</div></div>
+<div id="intro" aria-hidden="true" hidden><div class="ibx"><svg viewBox="-64 -64 640 640" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="iXK" gradientUnits="userSpaceOnUse" x1="0" y1="-64" x2="0" y2="330"><stop offset="0" stop-color="#653489"/><stop offset=".57" stop-color="#a94380"/><stop offset=".86" stop-color="#c95972"/><stop offset="1" stop-color="#d7656a"/></linearGradient><radialGradient id="iXG" cx="256" cy="330" r="230" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe2a8" stop-opacity=".85"/><stop offset=".35" stop-color="#ffb070" stop-opacity=".35"/><stop offset="1" stop-color="#ff8a6a" stop-opacity="0"/></radialGradient><linearGradient id="iXS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#ffd98a"/></linearGradient><linearGradient id="iXW" gradientUnits="userSpaceOnUse" x1="0" y1="330" x2="0" y2="576"><stop offset="0" stop-color="#2b1d63"/><stop offset="1" stop-color="#1d1446"/></linearGradient><clipPath id="iXA"><rect x="-2000" y="-2000" width="4512" height="2330"/></clipPath></defs><rect x="-2000" y="-2000" width="4512" height="4512" fill="url(#iXK)"/><circle class="iglow" cx="256" cy="330" r="230" fill="url(#iXG)"/><g clip-path="url(#iXA)"><circle class="isun" cx="256" cy="330" r="96" fill="url(#iXS)"/></g><rect x="-2000" y="330" width="4512" height="2182" fill="url(#iXW)"/><g class="iref" stroke="#ffd98a" stroke-linecap="round" stroke-width="16"><path d="M176 368h160" opacity=".9"/><path d="M206 402h100" opacity=".6"/><path d="M234 434h44" opacity=".35"/></g></svg></div><div class="ittl">Tagesbriefing</div></div>
 <script>(function(){try{var r=matchMedia('(prefers-reduced-motion: reduce)').matches;if(r||sessionStorage.getItem('introDone'))return;sessionStorage.setItem('introDone','1');document.getElementById('intro').hidden=false;var m=document.querySelector('meta[name=theme-color]');if(m)m.content='#0f0b26';document.documentElement.classList.add('introing');}catch(e){}})();</script>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -341,12 +341,12 @@ body[data-dark="1"] .w{background:color-mix(in srgb,var(--wc) 13%,#0f141d);box-s
 .w .nxt>span{display:grid;grid-template-columns:auto minmax(0,1fr) 8px;gap:8px;align-items:center;font-size:13.5px}.w .nxt b{color:var(--ink);font-weight:700}.w .nxt>span>span{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.w .nxt i{width:8px;height:8px;border-radius:50%}
 #intro[hidden]{display:none}
 #intro{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#0f0b26;overflow:hidden;cursor:pointer}
-#intro .ibx{--sz:128px;width:var(--sz);height:var(--sz);margin-top:calc(-1 * env(safe-area-inset-top, 0px) - 34px);overflow:hidden;animation:ibGrow .75s .6s cubic-bezier(.75,0,.2,1) forwards;will-change:transform}
+#intro .ibx{--sz:128px;width:var(--sz);height:var(--sz);margin-top:calc(-1 * env(safe-area-inset-top, 0px) - 51px);overflow:hidden;animation:ibGrow .75s .65s cubic-bezier(.75,0,.2,1) forwards;will-change:transform}
 #intro .ibx svg{display:block;width:100%;height:100%}
-#intro .isun{transform-box:fill-box;transform-origin:center;animation:iSun 1.2s .1s cubic-bezier(.3,0,.2,1) both}
-#intro .iglow{transform-box:fill-box;transform-origin:center;animation:iGlow 1.2s ease-out both}
-#intro .iref path{transform-box:fill-box;transform-origin:center;animation:iRef .7s .3s ease-out both}
-#intro .ittl{position:absolute;bottom:calc(6.5vh - 12px);left:0;right:0;text-align:center;color:#fff;font-family:Roboto,'Roboto Condensed',system-ui,sans-serif;font-weight:700;font-size:21px;letter-spacing:0;animation:iFade .35s .55s ease forwards}
+#intro .isun{transform-box:fill-box;transform-origin:center;animation:iSun 1.1s .35s cubic-bezier(.3,0,.2,1) both}
+#intro .iglow{transform-box:fill-box;transform-origin:center;animation:iGlow 1.1s .35s ease-out both}
+#intro .iref path{transform-box:fill-box;transform-origin:center;animation:iRef .7s .4s ease-out both}
+#intro .ittl{position:absolute;bottom:calc(6.5vh - 19px);left:0;right:0;text-align:center;color:#fff;font-family:Roboto,'Roboto Condensed',system-ui,sans-serif;font-weight:700;font-size:21px;letter-spacing:0;animation:iFade .3s .5s ease forwards}
 #intro.out{animation:iOut .45s ease forwards}
 @keyframes iSun{from{transform:none}to{transform:translateY(-10%)}}
 @keyframes iGlow{from{opacity:1;transform:none}to{opacity:1;transform:scale(1.35)}}
@@ -2788,6 +2788,7 @@ function renderWidgets() {
   // Freie Tage (Wochenende, Feiertag, Urlaub) – bis zum Abend vor dem nächsten Arbeitstag (z. B. Sonntag 18 Uhr): Wetter, Laufen und Nachrichten nach vorn, Plan B ans Ende
   const free = freeReason(now) && !((late || now.getHours() >= 18) && !freeReason(addDays(now, 1)));
   if (free || commuteOff()) { const FO = {wx: 1, run: 2, news: 3, cal: 4, fuel: 5, route: 6, rail: 7}; W.forEach(x => x.order = FO[x.key] ?? 9); }
+  if (D.weather && D.events) window.__voll = true;   // für die Startanimation
   $('#widgets').innerHTML = W.sort((a, b) => a.order - b.order).map(x => x.html).join('');
 }
 $('#widgets').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openSheet(b.dataset.open); });
@@ -2812,7 +2813,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-26.8';
+const APP_VERSION = '2026-12-26.9';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
@@ -2866,7 +2867,8 @@ boot();
     document.body.classList.add('intro-in'); el.classList.add('out');
     document.documentElement.classList.remove('introing');
     setTimeout(() => { el.remove(); document.body.classList.remove('intro-in'); }, 1400); };
-  setTimeout(finish, 1250);
+  // Einblenden, sobald Wetter und Termine da sind (sonst springt das Layout), spätestens nach 2,6 s
+  const t0 = Date.now(), iv = setInterval(() => { const t = Date.now() - t0; if (done || t > 2600 || (t > 1400 && window.__voll)) { clearInterval(iv); finish(); } }, 50);
   el.addEventListener('click', finish);
 })();
 </script>
