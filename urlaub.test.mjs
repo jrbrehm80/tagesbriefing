@@ -65,4 +65,11 @@ for (const [lat, lon, x, y] of [[55.86208711, 1.463301510, -.5, -.5], [55.845438
   assert.equal(t(9, 13, false), 'B');    // tagsüber: heute steht im Ablauf, also morgen
   assert.equal(t(20, 14, true), 'A');    // abends zeigt der Ablauf morgen, der Termin heute 21 Uhr darf nicht fehlen
   assert.equal(t(22, 14, true), 'C'); }
+// Sonne und Mond auf der Linie im Kopf
+{ const sky = new Function(`${cut('function skyPos', 'function drawArc')} return skyPos;`)(), d = (t, h, m = 0) => new Date(2027, 0, t, h, m);
+  const at = (t, h, m) => { const k = sky(d(t, h, m), d(t, 8), d(t, 16), d(t + 1, 8)); return [k.day, k.f, k.from.getHours(), k.to.getHours()]; };
+  assert.deepEqual(at(13, 8), [true, 0, 8, 16]);
+  assert.deepEqual(at(13, 12), [true, .5, 8, 16]);
+  assert.deepEqual(at(13, 20), [false, .25, 16, 8]);    // abends
+  assert.deepEqual(at(13, 4), [false, .75, 16, 8]); }   // nach Mitternacht
 console.log('ok');

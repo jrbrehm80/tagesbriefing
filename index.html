@@ -131,10 +131,11 @@ a{color:inherit}
 @media(max-width:600px){#arc{display:none}}
 .astro{display:none}
 @media(max-width:600px){
-  .astro{display:flex;flex-wrap:wrap;justify-content:space-between;gap:7px 12px;margin-top:10px;font-size:13px;font-weight:600}
+  .astro{display:flex;flex-wrap:wrap;justify-content:space-between;gap:9px 12px;margin-top:13px;font-size:13px;font-weight:600}
   .astro span{display:inline-flex;align-items:center;gap:5px}.astro .i{width:18px;height:18px;stroke-width:1.9}.astro svg.mph{width:15px;height:15px}
   .astro .fr{padding:2px 10px;border-radius:999px;background:rgba(0,0,0,.2)}
-  .astro::before{content:"";order:1;width:100%;height:1px;background:rgba(255,255,255,.22)}.astro span:not(.fr){order:2}
+  .astro .sky{order:1;position:relative;width:100%;height:2px;border-radius:1px;background:linear-gradient(90deg,rgba(255,255,255,.75) var(--p),rgba(255,255,255,.25) var(--p))}.astro span:not(.fr){order:2}
+  .astro .sky svg{position:absolute;top:-8px;left:calc((100% - 18px) * var(--f));width:18px;height:18px;overflow:visible}
 }
 
 .hero .date .ds{display:none}
@@ -1125,6 +1126,11 @@ function moonSvg(cx, cy, r, ph, frac) {
   const rx = (r * Math.abs(1 - 2 * frac)).toFixed(2), sweep = frac > .5 ? 1 : 0, flip = ph > .5 ? ` transform="translate(${2 * cx} 0) scale(-1 1)"` : '';
   return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="rgba(255,255,255,.18)" stroke="rgba(255,255,255,.55)" stroke-width="${(r / 9).toFixed(1)}"/><path${flip} d="M${cx} ${cy - r}A${r} ${r} 0 0 1 ${cx} ${cy + r}A${rx} ${r} 0 0 ${sweep} ${cx} ${cy - r}Z" fill="#f4f1e6"/>`;
 }
+// Wo stehen Sonne (Aufgang → Untergang) und nachts der Mond (Untergang → Aufgang) auf der Linie? f = 0…1
+function skyPos(now, sr, ss, srNext) {
+  const day = now >= sr && now <= ss, from = day ? sr : now < sr ? new Date(+ss - 864e5) : ss, to = day ? ss : now < sr ? sr : srNext;
+  return {day, from, to, f: Math.min(1, Math.max(0, (now - from) / (to - from)))};
+}
 function drawArc() {
   const svg = $('#arc'), now = new Date(), t0 = dayStart(now);
   const di = D.weather ? Math.max(0, D.weather.daily.time.indexOf(ymd(now))) : 0;
@@ -1156,8 +1162,12 @@ function drawArc() {
   // Handy: kompakte Zeile unter dem Datum
   const ic = id => `<svg class="i"><use href="#${id}"/></svg>`;
   const fr = freeReason(now);
-  $('#astro').innerHTML = (fr && fr !== 'Wochenende' ? `<span class="fr">Frei · ${esc(fr)}</span>` : '') + `<span title="Sonnenaufgang">${ic('i-sunrise')}${hm(sr)}</span><span title="Sonnenuntergang">${ic('i-sunset')}${hm(ss)}</span>` +
-    (M ? `<span title="Mond: ${esc(ASTRO.name(M.phase))}"><svg class="mph" viewBox="0 0 34 34">${moonSvg(17, 17, 15, M.phase, M.frac)}</svg>${pct} % · ${M.up ? 'bis ' + (M.set ? hm(M.set) : '–') : 'ab ' + (M.rise ? hm(M.rise) : '–')}</span>` : '');
+  const nx = D.weather?.daily.sunrise[di + 1], K = skyPos(now, sr, ss, nx ? parseLocal(nx) : new Date(+sr + 864e5));
+  const body2 = K.day ? '<circle cx="17" cy="17" r="17" fill="rgba(255,225,130,.3)"/><circle cx="17" cy="17" r="11" fill="#ffd55c"/>' : `<circle cx="17" cy="17" r="15" fill="#4a4468"/>${moonSvg(17, 17, 15, M.phase, M.frac)}`;
+  const sunT = (t, up) => `<span title="Sonnen${up ? 'aufgang' : 'untergang'}">${ic(up ? 'i-sunrise' : 'i-sunset')}${hm(t)}</span>`;
+  $('#astro').innerHTML = (fr && fr !== 'Wochenende' ? `<span class="fr">Frei · ${esc(fr)}</span>` : '') +
+    `<i class="sky" aria-hidden="true" style="--f:${K.f.toFixed(3)};--p:${(K.f * 100).toFixed(1)}%">${K.day || M ? `<svg viewBox="0 0 34 34"${!K.day && !M.up ? ' opacity=".5"' : ''}>${body2}</svg>` : ''}</i>` + sunT(K.from, K.day) +
+    (M ? `<span title="Mond: ${esc(ASTRO.name(M.phase))}"><svg class="mph" viewBox="0 0 34 34">${moonSvg(17, 17, 15, M.phase, M.frac)}</svg>${pct} % · ${M.up ? 'bis ' + (M.set ? hm(M.set) : '–') : 'ab ' + (M.rise ? hm(M.rise) : '–')}</span>` : '') + sunT(K.to, !K.day);
 }
 function renderAlertline() {
   const parts = [];
@@ -2822,7 +2832,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-26.11';
+const APP_VERSION = '2026-12-26.12';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
