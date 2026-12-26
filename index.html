@@ -188,8 +188,6 @@ a{color:inherit}
 
 <style>
 main{max-width:1440px;width:calc(100% - 2*max(4vw,16px));margin:-48px auto 20px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start;position:relative}
-main.two{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
-main.two #colC{display:none}
 .col{display:flex;flex-direction:column;gap:18px}
 .card{background:var(--card);border-radius:var(--r);padding:22px;box-shadow:0 1px 2px rgba(10,15,30,.05),0 10px 30px rgba(10,15,30,.07);transition:background .8s;container-type:inline-size}
 body[data-dark="1"] .card{box-shadow:0 0 0 1px var(--line)}
@@ -241,7 +239,7 @@ details.fold[open] summary .i{transform:rotate(180deg)}
   .chev{display:block;margin-left:auto;color:var(--mute);transition:transform .2s}
   .card.compact .chev{transform:rotate(-90deg)}
 }
-@media(max-width:900px){main,main.two{grid-template-columns:1fr}.col{display:contents}}
+@media(max-width:900px){main{grid-template-columns:1fr}.col{display:contents}}
 @media(max-width:700px){
   .chead h2{flex:1 1 100%}
   .tog{cursor:pointer;min-height:44px}
@@ -925,30 +923,6 @@ const save = () => { try { localStorage.setItem('briefing', JSON.stringify(S)); 
 
 const D = {};
 let flip = false;   // Gegenrichtung (nur bis zum nächsten Neuladen)
-// Desktop: Hauptspalte (A) und Seitenleiste (B); Handy: eine Spalte in der Reihenfolge ORDER
-// Desktop: drei etwa gleich lange Spalten – A (breit): Arbeitsweg & Nachrichten, B: Wetter, S-Bahn, Sprit, C: Termine & Laufen
-const COLS = {
-  morgen:     {A: ['commute','news'], B: ['weather','transit','fuel'], C: ['events','run']},
-  tag:        {A: ['news','commute'], B: ['weather','fuel','transit'], C: ['events','run']},
-  nachmittag: {A: ['commute','news'], B: ['weather','transit','fuel'], C: ['run','events']},
-  abend:      {A: ['news','commute'], B: ['weather','fuel','transit'], C: ['events','run']},
-  nacht:      {A: ['news','commute'], B: ['weather','fuel','transit'], C: ['events','run']},
-  frei:       {A: ['news','commute'], B: ['weather','fuel','transit'], C: ['run','events']}
-};
-let colsMode = null;
-function placeCards(force) { return;   // Karten liegen jetzt im Detail-Blatt, die Übersicht übernimmt das Widget-Raster
-  const w = innerWidth, n = w >= 1280 ? 3 : 2, lk = curMode || layoutKey(), c = COLS[lk];
-  if (!force && colsMode === n + lk) return;
-  colsMode = n + lk;
-  $('#main').classList.toggle('two', n === 2);
-  if (n === 3) { c.A.forEach(id => $('#colA').appendChild($('#sec-' + id))); c.B.forEach(id => $('#colB').appendChild($('#sec-' + id))); c.C.forEach(id => $('#colC').appendChild($('#sec-' + id))); }
-  else {   // zwei Spalten: links Arbeitsweg, Nachrichten, S-Bahn, Sprit – rechts Wetter, Laufen, Termine
-    const late = ['abend', 'nacht'].includes(lk);
-    [...c.A, ...(late ? ['fuel', 'transit'] : ['transit', 'fuel'])].forEach(id => $('#colA').appendChild($('#sec-' + id)));
-    (late ? ['events', 'weather', 'run'] : ['weather', 'run', 'events']).forEach(id => $('#colB').appendChild($('#sec-' + id)));
-  }
-  setTimeout(() => { cMap?.invalidateSize(); rMap?.invalidateSize(); }, 50);
-}
 const ORDER = {
   morgen:     ['commute','weather','run','events','transit','news','fuel'],
   tag:        ['news','events','weather','run','commute','fuel','transit'],
@@ -2376,7 +2350,7 @@ function tick(force) {
 }
 setInterval(() => tick(false), 30e3);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tick(false); });
-addEventListener('resize', () => { placeCards(); cMap?.invalidateSize(); rMap?.invalidateSize(); });
+addEventListener('resize', () => { cMap?.invalidateSize(); rMap?.invalidateSize(); });
 
 // Karten: kompakt (nur das Wichtigste) oder ausführlich – wird gemerkt
 let expanded = []; try { expanded = JSON.parse(localStorage.getItem('briefing-expanded') || '[]'); } catch {}
@@ -2783,7 +2757,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-26.5';
+const APP_VERSION = '2026-12-26.6';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
