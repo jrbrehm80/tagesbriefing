@@ -1010,7 +1010,7 @@ async function loadHolidays() {
   } catch {}
 }
 const nextWorkday = d => { for (let i = 1; i < 366; i++) { const x = addDays(d, i); if (isWorkday(x) && !atHome(x)) return x; } return null; };
-// Kein Arbeitsweg, keine S-Bahn: an Urlaubs- und Feiertagen (abends zählt morgen) und am Wochenende, wenn danach frei ist
+// Kein Arbeitsweg (die S-Bahn bleibt, rückt aber ans Ende): an Urlaubs- und Feiertagen (abends zählt morgen) und am Wochenende, wenn danach frei ist
 function commuteOff() {
   if (flip) return false;
   const now = new Date(), ref = ['abend', 'nacht'].includes(mode()) ? addDays(now, 1) : now, fr = freeReason(ref), nd = nextWorkday(ref);
@@ -2000,7 +2000,6 @@ async function efaDepartures(name) {
 }
 async function loadTransit() {
   $('#tErr').textContent = '';
-  if (commuteOff()) { D.transit = null; scheduleBoard(); return; }
   const back = commuteDir() === 'home', rx = back ? S.dirB : S.dirA;
   const lines = S.line.split(/[,;\s]+/).filter(Boolean).map(normLine);
   $('#tSub').textContent = back ? 'Rückweg mit der S-Bahn – Züge Richtung Zuhause' : 'Hinweg mit der S-Bahn – Züge Richtung Arbeit';
@@ -2016,7 +2015,6 @@ async function loadTransit() {
     try { const r = await efaDepartures(back ? S.stB : S.stA); deps = r.deps; stop = r.stop; src = `Nur Fahrplan (VGN) – DB-Echtzeit nicht erreichbar: ${dbErr}`; }
     catch (e2) { fail('#tErr', 'Fahrplan', e2); return; }
   }
-  if (commuteOff()) return;   // Urlaub kam während des Abrufs aus dem Kalender dazu
   $('#tTitle').textContent = `${lines.join(' / ')}${stop ? ' ab ' + stop : ''}`;
   // Richtung: Klammerzusätze wie „Altdorf (b Nürnberg)“ ignorieren, Gegenrichtung ausschließen
   const re = rx ? new RegExp(rx, 'i') : null, opp = back ? S.dirA : S.dirB, reOpp = opp ? new RegExp(opp, 'i') : null;
@@ -2175,7 +2173,7 @@ function briefingText() {
     if (D.route.leave && D.route.leave > now) p.push(`Fahr spätestens um ${sayTime(D.route.leave)} los${D.route.whyEv ? ', wegen deines Termins um ' + sayTime(D.route.whyEv.start) : ''}.`);
   }
   if (D.ptHint && !fr && !atHome(refD)) p.push(D.ptHint.replace(/: (\d+) Min\., ab (.*)/, ', $1 Minuten, Abfahrt um $2') + '.');
-  if (!fr && D.transit?.list?.length && D.transit.list.some(x => x.del >= 3 || x.cancelled)) p.push('Bei der S-Bahn gibt es gerade Verspätungen.');
+  if (D.transit?.list?.length && D.transit.list.some(x => x.del >= 3 || x.cancelled)) p.push('Bei der S-Bahn gibt es gerade Verspätungen.');
   // Termine, Abfuhr usw. aus „Dein Tag“ (ohne Doppeltes)
   const items = (D.day?.items || []).filter(it => !/^Losfahren|^Laufen|^Homeoffice/.test(it.b) && it.c !== 'var(--c-wx)').slice(0, 4);
   const now1 = items.filter(it => typeof it.t === 'string').map(it => it.b.replace(/^Heute Abfuhr: (.*)/, 'heute Abfuhr, $1'));
@@ -2733,7 +2731,7 @@ function renderWidgets() {
       (loc ? `<span class="newsloc"><b>${esc(({'Nürnberg & Umland': 'Nürnberg'})[loc[0]] || loc[0])}</b>${esc(loc[1].title)}</span>` : ''), 7); }
   // Freie Tage (Wochenende, Feiertag, Urlaub) – bis zum Abend vor dem nächsten Arbeitstag (z. B. Sonntag 18 Uhr): Wetter, Laufen und Nachrichten nach vorn, Plan B ans Ende
   const free = freeReason(now) && !((late || now.getHours() >= 18) && !freeReason(addDays(now, 1)));
-  if (free) { const FO = {wx: 1, run: 2, news: 3, cal: 4, fuel: 5, route: 6, rail: 7}; W.forEach(x => x.order = FO[x.key] ?? 9); }
+  if (free || commuteOff()) { const FO = {wx: 1, run: 2, news: 3, cal: 4, fuel: 5, route: 6, rail: 7}; W.forEach(x => x.order = FO[x.key] ?? 9); }
   $('#widgets').innerHTML = W.sort((a, b) => a.order - b.order).map(x => x.html).join('');
 }
 $('#widgets').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openSheet(b.dataset.open); });
@@ -2758,7 +2756,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-26.1';
+const APP_VERSION = '2026-12-26.2';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
