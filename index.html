@@ -158,7 +158,7 @@ a{color:inherit}
 .w .wxi{position:absolute;right:12px;top:34px;width:clamp(52px,30cqi,78px);height:clamp(52px,30cqi,78px);pointer-events:none}
 .w .wxi svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.12))}
 .uv{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.uv .sep{font-weight:inherit}
-@container (max-width:210px){.w .uv{display:flex;margin-top:3px}.w .uv .sep{display:none}}
+.w .sm:has(.uv){display:flex;flex-wrap:wrap;gap:0 9px}.w .uv .sep{display:none}   /* UV daneben, nur bei langem Text darunter */
 .w .clamp2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.uv i{width:8px;height:8px;border-radius:50%;background:var(--u)}
 </style>
 <header class="hero">
@@ -336,7 +336,8 @@ body[data-dark="1"] .w{background:color-mix(in srgb,var(--wc) 13%,#0f141d);box-s
 .w .big{font-size:44px;letter-spacing:-.04em}
 .w .big small{font-size:17px;font-weight:600;color:var(--mute);letter-spacing:0}
 .w .mid{font-size:clamp(24px,19cqi,36px);letter-spacing:-.02em}
-.w>svg.gfx,.w>.icons{margin-top:auto!important;padding-top:12px}.w>.chip{margin-top:auto!important;align-self:flex-start}
+.w>svg.gfx,.w>.icons{margin-top:auto!important;padding-top:8px;box-sizing:content-box}
+.w .fuelrow{display:flex;align-items:flex-end;justify-content:space-between;gap:8px;margin-top:auto;font-size:13px;color:var(--mute)}.w .fuelrow svg.gfx{width:80px;margin-top:4px}.w>.chip{margin-top:auto!important;align-self:flex-start}
 .w>.sm+svg.gfx+.sm{margin-top:6px}
 .w .sm{display:block;font-size:13px;color:var(--mute);margin-top:4px}
 .w .row2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
@@ -2758,13 +2759,13 @@ function spark(vals) {
   const W = 150, H = 44, lo = Math.min(...vals) - 1, hi = Math.max(...vals) + 1, n = vals.length - 1;
   const pts = vals.map((v, i) => [i / n * W, H - 4 - (v - lo) / (hi - lo) * (H - 10)]);
   const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('');
-  return `<svg class="gfx" height="44" viewBox="0 0 150 44" preserveAspectRatio="none" aria-hidden="true"><path d="${d} V44 H0Z" fill="var(--wc)" opacity=".15"/><path d="${d}" fill="none" stroke="var(--wc)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`;
+  return `<svg class="gfx" height="28" viewBox="0 0 150 44" preserveAspectRatio="none" aria-hidden="true"><path d="${d} V44 H0Z" fill="var(--wc)" opacity=".15"/><path d="${d}" fill="none" stroke="var(--wc)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`;
 }
 function gauge(diff) {
-  const t = diff == null ? .5 : Math.min(1, Math.max(0, (diff + 6) / 12)), ang = Math.PI * (1 - t);
+  const t = Math.min(1, Math.max(0, (diff + 6) / 12)), ang = Math.PI * (1 - t);
   const cx = 70, cy = 64, r = 52, x = cx + r * Math.cos(ang), y = cy - r * Math.sin(ang), nx = cx + 40 * Math.cos(ang), ny = cy - 40 * Math.sin(ang);
   const col = t < .4 ? 'var(--c-fuel)' : t < .65 ? 'var(--orange)' : 'var(--bad)';
-  return `<svg class="gfx" height="58" viewBox="0 0 140 70" role="img" aria-label="Preiszeiger"><path d="M18 64 A52 52 0 0 1 122 64" fill="none" stroke="color-mix(in srgb, var(--wc) 18%, transparent)" stroke-width="11" stroke-linecap="round"/><path d="M18 64 A52 52 0 0 ${t > .5 ? 1 : 0} ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="${col}" stroke-width="11" stroke-linecap="round"/><line x1="70" y1="64" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><circle cx="70" cy="64" r="5" fill="var(--ink)"/></svg>`;
+  return `<svg class="gfx" height="40" viewBox="0 0 140 70" role="img" aria-label="Preiszeiger"><path d="M18 64 A52 52 0 0 1 122 64" fill="none" stroke="color-mix(in srgb, var(--wc) 18%, transparent)" stroke-width="11" stroke-linecap="round"/><path d="M18 64 A52 52 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}" fill="none" stroke="${col}" stroke-width="11" stroke-linecap="round"/><line x1="70" y1="64" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><circle cx="70" cy="64" r="5" fill="var(--ink)"/></svg>`;
 }
 const kitIcon = k => /jacke|weste/i.test(k) ? 'i-jacket' : /handschuh/i.test(k) ? 'i-glove' : /mütze|stirnband|kappe/i.test(k) ? 'i-cap' : /lampe|reflektor/i.test(k) ? 'i-lamp' : /shirt|unterhemd/i.test(k) ? 'i-shirt' : null;
 function renderWidgets() {
@@ -2783,7 +2784,7 @@ function renderWidgets() {
       : `<span class="lb">${ico('cloud')}${D.wxPlace?.name && D.wxPlace.name !== 'Zuhause' ? esc(D.wxPlace.name) : 'Wetter'}</span><span class="wxi">${wIcon(c.weather_code, !c.is_day)}</span><span class="big">${Math.round(c.temperature_2m)}°</span><span class="sm">gefühlt ${Math.round(c.apparent_temperature)}°${uvSep(uvNow())}</span>${spark(H.map(x => x.temp))}<span class="sm clamp2" style="color:var(--wc);font-weight:600">${esc(short)}</span>`, late ? 1 : 2); }
   // Sprit
   const FB = D.fuelHere || D.fuelBest, fk = ({e5: 'E5', e10: 'E10', diesel: 'Diesel'})[S.fuel], ftip = D.fuelHere ? {diff: D.fuelTip?.avg != null ? Math.round((D.fuelHere.price - D.fuelTip.avg) * 100) : null} : D.fuelTip;
-  w('fuel', 'fuel', '', 'fuel', S.tk ? (FB ? `<span class="lb">${ico('fuel')}Sprit ${fk}${D.fuelHere ? ` · ${({'Hier': 'hier', 'Nahe Zuhause': 'Zuhause', 'Nahe Arbeit': 'Arbeit'})[D.fuelNear] || ''}` : ''}</span><span class="mid">${priceHtml(FB.price)}</span><span class="sm">${esc(FB.brand || FB.name)}, ${esc(tCase(FB.place || ''))}${FB.dist != null ? ` <span class="nowrap">· ${String(FB.dist).replace('.', ',')} km</span>` : ''}</span><span class="sm">${ftip?.diff == null ? 'Verlauf wird aufgebaut' : ftip.diff <= -3 ? 'günstig' : ftip.diff >= 3 ? 'teuer' : 'üblich'}</span>${gauge(ftip?.diff)}` : `<span class="lb">${ico('fuel')}Sprit</span><span class="mid">…</span><span class="sm">wird geladen</span>`)
+  w('fuel', 'fuel', '', 'fuel', S.tk ? (FB ? `<span class="lb">${ico('fuel')}Sprit ${fk}${D.fuelHere ? ` · ${({'Hier': 'hier', 'Nahe Zuhause': 'Zuhause', 'Nahe Arbeit': 'Arbeit'})[D.fuelNear] || ''}` : ''}</span><span class="mid">${priceHtml(FB.price)}</span><span class="sm">${esc(FB.brand || FB.name)}, ${esc(tCase(FB.place || ''))}${FB.dist != null ? ` <span class="nowrap">· ${String(FB.dist).replace('.', ',')} km</span>` : ''}</span>${ftip?.diff == null ? '<span class="sm">Verlauf wird aufgebaut</span>' : `<span class="fuelrow">${ftip.diff <= -3 ? 'günstig' : ftip.diff >= 3 ? 'teuer' : 'üblich'}${gauge(ftip.diff)}</span>`}` : `<span class="lb">${ico('fuel')}Sprit</span><span class="mid">…</span><span class="sm">wird geladen</span>`)
     : `<span class="lb">${ico('fuel')}Sprit</span><span class="mid">–</span><span class="sm">Tankerkönig-Key fehlt</span>`, 4);
   // S-Bahn als Abfahrtstafel
   if (D.transit && !homeDay) { const T = D.transit, rows = T.list.slice(0, 3);
@@ -2832,7 +2833,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-26.12';
+const APP_VERSION = '2026-12-26.13';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
