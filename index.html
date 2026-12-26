@@ -128,24 +128,29 @@ a{color:inherit}
 @media(max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){#arc{display:none}}
 .astro{display:none}
-@media(max-width:600px){.astro{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:13px;font-weight:600;opacity:.92}.astro span{display:inline-flex;align-items:center;gap:4px}.astro .i{width:17px;height:17px;stroke-width:1.9}.astro svg.mph{width:14px;height:14px}}
+@media(max-width:600px){
+  .astro{display:flex;flex-wrap:wrap;justify-content:space-between;gap:7px 12px;margin-top:10px;font-size:13px;font-weight:600}
+  .astro span{display:inline-flex;align-items:center;gap:5px}.astro .i{width:18px;height:18px;stroke-width:1.9}.astro svg.mph{width:15px;height:15px}
+  .astro .fr{padding:2px 10px;border-radius:999px;background:rgba(255,255,255,.18)}
+  .astro::before{content:"";order:1;width:100%;height:1px;background:rgba(255,255,255,.22)}.astro span:not(.fr){order:2}
+}
 
 .hero .date .ds{display:none}
 .hero .date .fr{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:rgba(255,255,255,.2);font-size:12px;font-weight:600;vertical-align:1px}
 @media(max-width:600px){
   .hero{padding-top:14px}
   .htop{align-items:center}
-  .hero h1{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
-  .hero .date{margin-top:2px;font-size:17px;font-weight:700;opacity:1;white-space:nowrap}
-  .hero .date .dl{display:none}.hero .date .ds{display:inline}
-  .hero .date .fr{display:table;margin:6px 0 0}
+  .hero h1{font-size:13px;opacity:.85}
+  .hero .date{margin-top:1px;font-size:17px;font-weight:700;opacity:1;white-space:nowrap}
+  .hero .date .dl{display:none}.hero .date .ds{display:inline}.hero .date .ds i{font-style:normal;font-weight:500;opacity:.85;margin-left:5px}
+  .hero .date .fr{display:none}
   .hbtn{gap:0;padding:3px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
-  .hbtn button{width:38px;min-height:38px;background:transparent;border:0}
-  .hbtn button .i{width:21px;height:21px}
+  .hbtn button{width:33px;min-height:30px;background:transparent;border:0;position:relative}
+  .hbtn button::after{content:"";position:absolute;inset:-7px 0}   /* Tippfläche höher als der sichtbare Knopf */
+  .hbtn button .i{width:18px;height:18px}
   .hbtn button:active{background:rgba(255,255,255,.25)}
-  .headline{margin-top:18px;font-size:27px;max-width:none}
+  .headline{margin-top:14px;font-size:29px;max-width:none}
 }
-@media(max-width:360px){.hbtn button{width:34px;min-height:34px}}
 
 .w .wxi{position:absolute;right:12px;top:34px;width:clamp(52px,30cqi,78px);height:clamp(52px,30cqi,78px);pointer-events:none}
 .w .wxi svg{width:100%;height:100%;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.12))}
@@ -159,7 +164,6 @@ a{color:inherit}
       <div>
         <h1 id="greet">Guten Morgen</h1>
         <div class="date" id="date"></div>
-        <div class="astro" id="astro"></div>
       </div>
       <svg id="arc" viewBox="0 0 340 170" aria-label="Sonnenstand"></svg>
       <div class="hbtn">
@@ -177,6 +181,7 @@ a{color:inherit}
     </div>
     <p class="headline" id="headline"></p>
     <div class="alertline" id="alertline"></div>
+    <div class="astro" id="astro"></div>
     <div class="todo" id="todo"></div>
   </div>
 </header>
@@ -1085,7 +1090,7 @@ function renderHead() {
   $('#greet').textContent = h >= 5 && h < 11 ? 'Guten Morgen' : h < 17 ? 'Guten Tag' : h < 22 ? 'Guten Abend' : 'Gute Nacht';
   const fr = freeReason(now);
   const frTxt = fr && fr !== 'Wochenende' ? `<span class="fr">frei · ${esc(fr)}</span>` : '';
-  $('#date').innerHTML = `<span class="dl">${now.toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long'})} · ${hm(now)} Uhr</span><span class="ds">${now.toLocaleDateString('de-DE', {weekday:'short', day:'numeric', month:'short'})} · ${hm(now)}</span>${frTxt}`;
+  $('#date').innerHTML = `<span class="dl">${now.toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long'})} · ${hm(now)} Uhr</span><span class="ds">${now.toLocaleDateString('de-DE', {weekday:'short', day:'numeric', month:'short'})} <i>${hm(now)}</i></span>${frTxt}`;
   drawArc();
 }
 // Mondstand, Mondauf-/-untergang und Mondphase (nach SunCalc, V. Agafonkin, BSD)
@@ -1173,8 +1178,9 @@ function drawArc() {
   svg.innerHTML = body;
   // Handy: kompakte Zeile unter dem Datum
   const ic = id => `<svg class="i"><use href="#${id}"/></svg>`;
-  $('#astro').innerHTML = `<span title="Sonnenaufgang">${ic('i-sunrise')}${hm(sr)}</span><span title="Sonnenuntergang">${ic('i-sunset')}${hm(ss)}</span>` +
-    (M ? `<span title="Mond: ${esc(ASTRO.name(M.phase))}"><svg class="mph" viewBox="0 0 34 34">${moonSvg(17, 17, 15, M.phase, M.frac)}</svg>${M.up ? 'bis ' + (M.set ? hm(M.set) : '–') : 'ab ' + (M.rise ? hm(M.rise) : '–')} · ${pct} %</span>` : '');
+  const fr = freeReason(now);
+  $('#astro').innerHTML = (fr && fr !== 'Wochenende' ? `<span class="fr">Frei · ${esc(fr)}</span>` : '') + `<span title="Sonnenaufgang">${ic('i-sunrise')}${hm(sr)}</span><span title="Sonnenuntergang">${ic('i-sunset')}${hm(ss)}</span>` +
+    (M ? `<span title="Mond: ${esc(ASTRO.name(M.phase))}"><svg class="mph" viewBox="0 0 34 34">${moonSvg(17, 17, 15, M.phase, M.frac)}</svg>${pct} % · ${M.up ? 'bis ' + (M.set ? hm(M.set) : '–') : 'ab ' + (M.rise ? hm(M.rise) : '–')}</span>` : '');
 }
 function renderAlertline() {
   const parts = [];
@@ -2777,7 +2783,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-26.4';
+const APP_VERSION = '2026-12-26.5';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
