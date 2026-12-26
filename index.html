@@ -923,14 +923,6 @@ const save = () => { try { localStorage.setItem('briefing', JSON.stringify(S)); 
 
 const D = {};
 let flip = false;   // Gegenrichtung (nur bis zum nächsten Neuladen)
-const ORDER = {
-  morgen:     ['commute','weather','run','events','transit','news','fuel'],
-  tag:        ['news','events','weather','run','commute','fuel','transit'],
-  nachmittag: ['commute','weather','run','events','transit','news','fuel'],
-  abend:      ['events','weather','run','news','commute','fuel','transit'],
-  nacht:      ['events','weather','run','commute','news','fuel','transit'],
-  frei:       ['weather','run','events','news','fuel','transit','commute']
-};
 const THEME = {morgen:'#5b7fd6', tag:'#1250c4', nachmittag:'#c8622a', abend:'#38296f', nacht:'#060914'};
 const mode = (d = new Date()) => { const h = d.getHours(); return h >= 5 && h < 10 ? 'morgen' : h < 14 ? 'tag' : h < 18 ? 'nachmittag' : h < 22 ? 'abend' : 'nacht'; };
 // Freie Tage: Wochenende/arbeitsfreie Wochentage, Feiertage in Bayern, eigener Urlaub
@@ -2757,7 +2749,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-26.6';
+const APP_VERSION = '2026-12-26.7';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
