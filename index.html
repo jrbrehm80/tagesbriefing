@@ -752,7 +752,7 @@ body[data-dark="1"] .primary,body[data-dark="1"] .daychips button[aria-pressed=t
         <label>Standort auf diesem Gerät<select id="sDevLoc"><option value="auto">automatisch ermitteln</option><option value="home">immer Zuhause</option><option value="work">immer Arbeit</option></select><small>Gilt nur für dieses Gerät und wird nicht abgeglichen – praktisch für den PC, der seinen Ort nur grob über die Internetverbindung kennt.</small></label>
       </div>
       <div class="grp2"><h4>Urlaub &amp; freie Tage</h4>
-        <label>Urlaub<textarea id="sUrlaub" rows="3" placeholder="23.12.2026 - 06.01.2027&#10;14.05.2027"></textarea><small>je Zeile ein Datum oder Zeitraum – Feiertage in Bayern erkennt das Briefing selbst</small></label>
+        <label>Urlaub<textarea id="sUrlaub" rows="3" placeholder="23.12.2026 - 06.01.2027&#10;14.05.2027"></textarea><small>je Zeile ein Datum oder Zeitraum – Feiertage in Bayern erkennt das Briefing selbst</small><small id="urlaubInfo" role="status"></small></label>
       </div>
     </section>
 
@@ -956,13 +956,24 @@ const THEME = {morgen:'#5b7fd6', tag:'#1250c4', nachmittag:'#c8622a', abend:'#38
 const mode = (d = new Date()) => { const h = d.getHours(); return h >= 5 && h < 10 ? 'morgen' : h < 14 ? 'tag' : h < 18 ? 'nachmittag' : h < 22 ? 'abend' : 'nacht'; };
 // Freie Tage: Wochenende/arbeitsfreie Wochentage, Feiertage in Bayern, eigener Urlaub
 let HOL = {}; try { HOL = JSON.parse(localStorage.getItem('briefing-hol') || '{}').days || {}; } catch {}
-const vacations = () => S.urlaub.split('\n').map(l => { const m = l.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})(?:\s*[-–bis]+\s*(\d{1,2})\.(\d{1,2})\.(\d{4}))?/); if (!m) return null;
-  const a = new Date(+m[3], m[2]-1, +m[1]), b = m[4] ? new Date(+m[6], m[5]-1, +m[4]) : a; return [a, b]; }).filter(Boolean);
+const VAC = /(\d{1,2})\.\s?(\d{1,2})\.?\s?(\d{4}|\d{2})?(?!\d)(?:\s*(?:[-–—]|bis(?: zum)?)\s*(\d{1,2})\.\s?(\d{1,2})\.?\s?(\d{4}|\d{2})?(?!\d))?/i;
+function parseVac(l) {   // „23.12.2026 - 06.01.2027“, auch „23.12. bis 6.1.27“; fehlt ein Jahr, ergibt es sich aus dem anderen
+  const m = l.match(VAC); if (!m) return null;
+  const yr = y => y && (+y < 100 ? 2000 + +y : +y), wrap = m[4] && +m[2] * 100 + +m[1] > +m[5] * 100 + +m[4] ? 1 : 0;
+  const y1 = yr(m[3]) || yr(m[6]) - wrap, y2 = yr(m[6]) || y1 + wrap; if (!y1) return null;
+  const a = new Date(y1, m[2]-1, +m[1]), b = m[4] ? new Date(y2, m[5]-1, +m[4]) : a;
+  return a.getDate() === +m[1] && b.getDate() === +(m[4] || m[1]) && b >= a ? [a, b] : null;
+}
+const vacations = () => S.urlaub.split('\n').map(parseVac).filter(Boolean);
+const vacTxt = ([a, b]) => [a, b].slice(0, +a === +b ? 1 : 2).map(d => `${p2(d.getDate())}.${p2(d.getMonth()+1)}.${d.getFullYear()}`).join(' - ');
 const onVacation = d => { const x = dayStart(d); return vacations().some(([a, b]) => x >= a && x <= b); };
 // Kalender-Einträge „Urlaub“/„Homeoffice“ (ganztägig oder mit Uhrzeit) erkennen
-const calHit = (d, re) => (D.events || []).some(e => e.kind === 'kal' && ymd(e.start) === ymd(d) && re.test(e.title));
-const calOff = d => calHit(d, /\b(urlaub|frei(er tag)?|gleittag|zeitausgleich)\b/i);
-const calHO = d => calHit(d, /home\s?-?office|mobil(es)?\s+arbeit|remote|zu hause arbeiten/i);
+// CAL: je Kalender-Link die Zeiträume [von, bis, Titel]; gespeichert, damit sie sofort beim Start und bei Ausfall des Kalenders gelten
+let CAL = {}; try { CAL = JSON.parse(localStorage.getItem('briefing-caldays') || '{}'); } catch {}
+const OFF_RE = /(urlaub|\bfrei(er tag)?|\bgleittag|\bzeitausgleich)\b/i, HO_RE = /home\s?-?office|mobil(es)?\s+arbeit|remote|zu hause arbeiten/i;
+const calHit = (d, re) => { const k = ymd(d); return Object.values(CAL).flat().some(([a, b, t]) => k >= a && k <= b && re.test(t)); };
+const calOff = d => calHit(d, OFF_RE);
+const calHO = d => calHit(d, HO_RE);
 const freeReason = d => HOL[ymd(d)] || (onVacation(d) || calOff(d) ? 'Urlaub' : !S.days.includes(d.getDay()) ? 'Wochenende' : null);
 const atHome = d => !freeReason(d) && ((S.hoDays || []).includes(ymd(d)) || calHO(d));
 // Ankunftsziel: feste Zeit – oder früher, wenn ein Arbeitstermin früher beginnt
@@ -998,7 +1009,13 @@ async function loadHolidays() {
     try { localStorage.setItem('briefing-hol', JSON.stringify({at: Date.now(), days})); } catch {}
   } catch {}
 }
-const nextWorkday = d => { for (let i = 1; i < 8; i++) { const x = addDays(d, i); if (isWorkday(x) && !atHome(x)) return x; } return addDays(d, 1); };
+const nextWorkday = d => { for (let i = 1; i < 366; i++) { const x = addDays(d, i); if (isWorkday(x) && !atHome(x)) return x; } return null; };
+// Kein Arbeitsweg, keine S-Bahn: an Urlaubs- und Feiertagen (abends zählt morgen) und am Wochenende, wenn danach frei ist
+function commuteOff() {
+  if (flip) return false;
+  const now = new Date(), ref = ['abend', 'nacht'].includes(mode()) ? addDays(now, 1) : now, fr = freeReason(ref), nd = nextWorkday(ref);
+  return !!fr && (fr !== 'Wochenende' || !nd || nd - ref > 3.5 * 864e5);
+}
 
 async function getJSON(u, proxy) {
   const r = await fetch(proxy && S.proxy ? S.proxy + encodeURIComponent(u) : u);
@@ -1259,8 +1276,11 @@ async function loadPT(from, to, arriveAt) {
   } catch { D.pt = null; }
   renderCommute();
 }
+let commuteRun = 0;
 async function loadCommute() {
+  const run = ++commuteRun;   // ein älterer, langsamerer Abruf darf den neueren nicht überschreiben
   $('#cErr').textContent = '';
+  if (commuteOff()) { D.route = D.pt = null; D.ptHint = ''; D.inc = []; incAt = 0; renderAlertline(); scheduleBoard(); return; }
   try {
     if (!S.home.addr || !S.work.addr) { $('#cErr').textContent = 'Wohnort und Arbeitsort in den Einstellungen eintragen (Orte).'; return; }
     const home = await geocode(S.home), work = await geocode(S.work);
@@ -1292,6 +1312,7 @@ async function loadCommute() {
       const j = await getJSON(`https://router.project-osrm.org/route/v1/driving/${from.lon},${from.lat};${to.lon},${to.lat}?overview=full&geometries=geojson&alternatives=true`);
       routes = j.routes.map(r => ({sec: r.duration, delay: 0, len: r.distance, pts: r.geometry.coordinates.map(c => [c[1], c[0]])}));
     }
+    if (run !== commuteRun) return;
     if (ttErr) $('#cErr').textContent = live ? `${ttErr} – Fahrzeit von TomTom.` : `Verkehr gerade nicht abrufbar (${ttErr}) – Route ohne Live-Verkehr.`;
     routes.sort((a, b) => a.sec - b.sec);
     D.route = {label, best: routes[0], routes, live, src, dir, from, to, arriveAt};
@@ -1299,11 +1320,12 @@ async function loadCommute() {
     loadPT(from, to, arriveAt);
     if (!live) $('#cInc').innerHTML = S.tt ? '<li class="mute">Meldungen gerade nicht verfügbar.</li>' : '<li class="mute">Für Unfall- und Baustellenmeldungen einen TomTom-Key in den Einstellungen eintragen.</li>';
     else if (Date.now() - incAt > 15*60e3 || incPts !== routes[0].pts.length) { incAt = Date.now(); incPts = routes[0].pts.length; loadIncidents(routes[0].pts); }
-  } catch (e) { fail('#cErr', 'Route', e); setTile('tc', null, '–', 'nicht verfügbar'); }
+  } catch (e) { if (run !== commuteRun) return; fail('#cErr', 'Route', e); setTile('tc', null, '–', 'nicht verfügbar'); }
   renderAlertline();
 }
 function localISO(d) { const o = -d.getTimezoneOffset(); return `${ymd(d)}T${hm(d)}:00${o >= 0 ? '+' : '-'}${p2(Math.floor(Math.abs(o)/60))}:${p2(Math.abs(o)%60)}`; }
 function renderCommute() {
+  if (!D.route) return;
   const R = D.route, b = R.best, now = new Date();
   const acc = getComputedStyle(document.body).getPropertyValue('--acc').trim() || '#0a5cff';
   const RC = [acc, '#d946ef', '#7c3aed'];  // Magenta/Violett: hebt sich vom Kartengrün und den Verkehrsfarben ab
@@ -1678,7 +1700,7 @@ function parseICS(txt, cal, waste, from, to) {
   };
   for (const l of lines) {
     if (l === 'BEGIN:VEVENT') { ev = {}; continue; }
-    if (l === 'END:VEVENT') { if (ev?.start) expand(ev).forEach(s => out.push({start: s, end: ev.end && !ev.allDay ? new Date(+s + (ev.end - ev.start)) : null, allDay: ev.allDay, title: ev.title || '(ohne Titel)', loc: ev.loc, cal, kind: waste ? 'muell' : 'kal'})); ev = null; continue; }
+    if (l === 'END:VEVENT') { if (ev?.start) expand(ev).forEach(s => out.push({start: s, last: ev.end > ev.start ? new Date(+s + (ev.end - ev.start) - 1) : s, end: ev.end && !ev.allDay ? new Date(+s + (ev.end - ev.start)) : null, allDay: ev.allDay, title: ev.title || '(ohne Titel)', loc: ev.loc, cal, kind: waste ? 'muell' : 'kal'})); ev = null; continue; }
     if (!ev) continue;
     const m = l.match(/^([A-Z-]+)((?:;[^:]*)?):(.*)$/); if (!m) continue;
     if (m[1] === 'DTSTART') { const r = dt(m[3]); if (r) { ev.start = r.d; ev.allDay = r.allDay; } }
@@ -1725,10 +1747,15 @@ function parseEventPage(html, base) {
 }
 async function loadEvents() {
   $('#eErr').textContent = '';
-  const today = dayStart(new Date()), to = addDays(today, 15), ev = [], errs = [];
+  const today = dayStart(new Date()), to = addDays(today, 15), ev = [], errs = [], calNew = {};
   const cals = S.ics.split('\n').map(l => l.split('|').map(s => s.trim())).filter(p => p[1]);
   await Promise.all(cals.map(async ([name, url, flag]) => {
-    try { ev.push(...parseICS(await getText(url.replace(/^webcals?:/i, 'https:'), true), name, /m(ü|ue)ll/i.test(flag || ''), today, to)); } catch (e) { errs.push(`${name}: ${e.message}`); }
+    try {   // weiter zurück und voraus lesen: laufender Urlaub hat schon begonnen, der nächste liegt evtl. hinter der Terminliste
+      const txt = await getText(url.replace(/^webcals?:/i, 'https:'), true); if (!txt.includes('BEGIN:VCALENDAR')) throw new Error('keine Kalenderdatei');
+      const L = parseICS(txt, name, /m(ü|ue)ll/i.test(flag || ''), addDays(today, -366), addDays(today, 60));
+      ev.push(...L.filter(e => e.start >= today && e.start < to));
+      calNew[url] = L.filter(e => e.kind === 'kal' && e.last >= today && (OFF_RE.test(e.title) || HO_RE.test(e.title))).map(e => [ymd(e.start), ymd(e.last), e.title]);
+    } catch (e) { if (CAL[url]) calNew[url] = CAL[url]; errs.push(`${name}: ${e.message}`); }
   }));
   // Veranstaltungen aus eingetragenen Kalendern (ICS) oder Feeds (RSS)
   D.evt = [];
@@ -1775,8 +1802,8 @@ async function loadEvents() {
       ev.push({start: s < today ? today : s, allDay: true, title: `${h.name[0].text} (bis ${e.getDate()}.${e.getMonth()+1}.)`, kind: 'ferien'}); });
   } catch (e) { errs.push('Feiertage: ' + e.message); }
   ev.sort((a, b) => a.start - b.start);
-  { const n = new Date(), sig = () => [atHome(n), atHome(addDays(n, 1)), +arrivalFor(nextWorkday(n)).at, +arrivalFor(n).at, freeReason(n), freeReason(addDays(n, 1))].join('|');
-    const before = sig(); D.events = ev;
+  { const n = new Date(), sig = () => [atHome(n), atHome(addDays(n, 1)), +arrivalFor(nextWorkday(n) || n).at, commuteOff(), +arrivalFor(n).at, freeReason(n), freeReason(addDays(n, 1))].join('|');
+    const before = sig(); D.events = ev; CAL = calNew; try { localStorage.setItem('briefing-caldays', JSON.stringify(CAL)); } catch {}
     if (sig() !== before) { gCache = null; loadCommute(); loadTransit(); } sendPlan(); }
   if (errs.length) $('#eErr').textContent = (errs.every(x => /endet am/.test(x)) ? 'Hinweis – ' : 'Nicht geladen – ') + errs.join(' · ');
   $('#eHint').textContent = cals.length || wTxt ? '' : 'Tipp: Unter Einstellungen deinen Kalender (ICS-Link) und die Abfuhrkalender-Datei eintragen.';
@@ -1973,6 +2000,7 @@ async function efaDepartures(name) {
 }
 async function loadTransit() {
   $('#tErr').textContent = '';
+  if (commuteOff()) { D.transit = null; scheduleBoard(); return; }
   const back = commuteDir() === 'home', rx = back ? S.dirB : S.dirA;
   const lines = S.line.split(/[,;\s]+/).filter(Boolean).map(normLine);
   $('#tSub').textContent = back ? 'Rückweg mit der S-Bahn – Züge Richtung Zuhause' : 'Hinweg mit der S-Bahn – Züge Richtung Arbeit';
@@ -1988,6 +2016,7 @@ async function loadTransit() {
     try { const r = await efaDepartures(back ? S.stB : S.stA); deps = r.deps; stop = r.stop; src = `Nur Fahrplan (VGN) – DB-Echtzeit nicht erreichbar: ${dbErr}`; }
     catch (e2) { fail('#tErr', 'Fahrplan', e2); return; }
   }
+  if (commuteOff()) return;   // Urlaub kam während des Abrufs aus dem Kalender dazu
   $('#tTitle').textContent = `${lines.join(' / ')}${stop ? ' ab ' + stop : ''}`;
   // Richtung: Klammerzusätze wie „Altdorf (b Nürnberg)“ ignorieren, Gegenrichtung ausschließen
   const re = rx ? new RegExp(rx, 'i') : null, opp = back ? S.dirA : S.dirB, reOpp = opp ? new RegExp(opp, 'i') : null;
@@ -2139,14 +2168,14 @@ function briefingText() {
   // Arbeitsweg
   const refD = late ? addDays(now, 1) : now;
   if (atHome(refD)) p.push(`${late ? 'Morgen' : 'Heute'} bist du im Homeoffice.`);
-  else if (D.route) {
+  else if (D.route && !fr) {
     const b = D.route.best, min = Math.round(b.sec / 60), to = D.route.dir === 'home' ? 'nach Hause' : 'zur Arbeit';
     const extra = D.route.live ? (b.delay > 600 ? `, wegen Stau etwa ${Math.round(b.delay / 60)} Minuten länger als sonst` : b.delay > 120 ? `, ein paar Minuten länger als sonst` : `, die Straßen sind frei`) : '';
     p.push(`${to[0].toUpperCase() + to.slice(1)} brauchst du ${late ? 'morgen etwa' : 'gerade'} ${min} Minuten${extra}.`);
     if (D.route.leave && D.route.leave > now) p.push(`Fahr spätestens um ${sayTime(D.route.leave)} los${D.route.whyEv ? ', wegen deines Termins um ' + sayTime(D.route.whyEv.start) : ''}.`);
   }
-  if (D.ptHint && !atHome(refD)) p.push(D.ptHint.replace(/: (\d+) Min\., ab (.*)/, ', $1 Minuten, Abfahrt um $2') + '.');
-  if (D.transit?.list?.length && D.transit.list.some(x => x.del >= 3 || x.cancelled)) p.push('Bei der S-Bahn gibt es gerade Verspätungen.');
+  if (D.ptHint && !fr && !atHome(refD)) p.push(D.ptHint.replace(/: (\d+) Min\., ab (.*)/, ', $1 Minuten, Abfahrt um $2') + '.');
+  if (!fr && D.transit?.list?.length && D.transit.list.some(x => x.del >= 3 || x.cancelled)) p.push('Bei der S-Bahn gibt es gerade Verspätungen.');
   // Termine, Abfuhr usw. aus „Dein Tag“ (ohne Doppeltes)
   const items = (D.day?.items || []).filter(it => !/^Losfahren|^Laufen|^Homeoffice/.test(it.b) && it.c !== 'var(--c-wx)').slice(0, 4);
   const now1 = items.filter(it => typeof it.t === 'string').map(it => it.b.replace(/^Heute Abfuhr: (.*)/, 'heute Abfuhr, $1'));
@@ -2370,8 +2399,13 @@ function fillForm() {
   { const P = pushDef(); $('#sPushOpt').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', P[b.dataset.k] !== false)); $('#sPushLead').value = String(P.lead); pushUI(); }
   for (const [id, k] of Object.entries(F)) $('#' + id).value = typeof S[k] === 'object' ? S[k].addr : S[k];
   $('#sDays').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', S.days.includes(+b.dataset.d)));
-  keyStatus();
+  keyStatus(); vacInfo();
 }
+function vacInfo() {
+  $('#urlaubInfo').innerHTML = $('#sUrlaub').value.split('\n').filter(l => l.trim()).map(l => { const v = parseVac(l);
+    return v ? `Erkannt: ${vacTxt(v)}` : `<b style="color:var(--bad)">Nicht erkannt: ${esc(l.trim())}</b>`; }).join('<br>');
+}
+$('#sUrlaub').addEventListener('input', vacInfo);
 let curSp = 'orte';
 const mobileSet = () => matchMedia('(max-width:700px)').matches;
 const SPN = {orte: 'Arbeitsweg', lauf: 'Laufen', bahn: 'S-Bahn', news: 'Nachrichten', kal: 'Kalender & Müll', dienste: 'Dienste & Keys', sync: 'Übertragen'};
@@ -2439,7 +2473,7 @@ let planSig = '';
 function sendPlan() {
   if (!pushDef().on || !workerBase() || !S.syncKey) return;
   const days = {}, n = new Date();
-  for (let i = 0; i < 4; i++) { const d = addDays(n, i), a = arrivalFor(d).at; days[ymd(d)] = {home: atHome(d), free: !!freeReason(d), arrive: hm(a)}; }
+  for (let i = 0; i < 30; i++) { const d = addDays(n, i), a = arrivalFor(d).at; days[ymd(d)] = {home: atHome(d), free: !!freeReason(d), arrive: hm(a)}; }
   const sig = JSON.stringify(days); if (sig === planSig) return; planSig = sig;
   pushReq('/push/plan', 'PUT', {days, at: Date.now()}).catch(() => { planSig = ''; });
 }
@@ -2470,6 +2504,7 @@ $('#sForm').addEventListener('submit', e => {
     const v = $('#' + id).value.trim();
     if (k === 'home' || k === 'work') { if (v !== S[k].addr) S[k] = {addr: v, lat: null, lon: null}; } else S[k] = v;
   }
+  S.urlaub = S.urlaub.split('\n').map(l => { const v = parseVac(l); return v ? l.replace(VAC, vacTxt(v)) : l; }).join('\n');   // einheitlich, auch der Worker liest das
   S.days = [...$('#sDays').querySelectorAll('button[aria-pressed=true]')].map(b => +b.dataset.d);
   { const P = pushDef(); $('#sPushOpt').querySelectorAll('button').forEach(b => P[b.dataset.k] = b.getAttribute('aria-pressed') === 'true'); P.lead = +$('#sPushLead').value; S.push = P; }
   S.updatedAt = Date.now();
@@ -2723,7 +2758,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-16.4';
+const APP_VERSION = '2026-12-26.1';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {
