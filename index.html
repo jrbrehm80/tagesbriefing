@@ -1031,8 +1031,13 @@ async function fetchT(url, ms = 9000) {
   try { const r = await fetch(url, {signal: c.signal}); const t = await r.text(); if (!r.ok) throw new Error(`HTTP ${r.status}${t && t.length < 200 ? ' – ' + t : ''}`); return t; }
   finally { clearTimeout(t); }
 }
-async function getText(u, proxy) {
+async function getText(u, proxy, priv) {
   if (!proxy) return fetchT(u);
+  if (priv) {   // geheime Kalender-Links nie an fremde Proxys geben
+    if (!workerBase()) throw new Error('eigenen Worker unter Einstellungen → Dienste eintragen – private Kalender-Links gehen nicht über öffentliche Proxys');
+    try { return await fetchT(S.proxy + encodeURIComponent(u)); }
+    catch (e) { throw new Error('eigener Proxy: ' + (e.name === 'AbortError' ? 'Zeitüberschreitung' : e.message)); }
+  }
   const list = [...new Set([goodProxy, S.proxy, ...PUBLIC_PROXIES].filter(Boolean))];
   let first, own;
   for (const p of list) {
@@ -1686,21 +1691,31 @@ function parseICS(txt, cal, waste, from, to) {
     return {d: new Date(+m[1], m[2]-1, +m[3], +(m[4]||0), +(m[5]||0)), allDay: !m[4]}; };
   const expand = e => {
     if (!e.rrule) return e.start >= from && e.start < to ? [e.start] : [];
-    const r = e.rrule, iv = +(r.INTERVAL || 1), until = r.UNTIL ? dt(r.UNTIL)?.d : null, cnt = r.COUNT ? +r.COUNT : Infinity, res = [];
-    const d = new Date(e.start);
-    for (let n = 0; n < 3000 && d < to && n < cnt && (!until || d <= until); n++) {
-      if (d >= from) res.push(new Date(d));
-      if (r.FREQ === 'DAILY') d.setDate(d.getDate() + iv);
-      else if (r.FREQ === 'WEEKLY') d.setDate(d.getDate() + 7*iv);
-      else if (r.FREQ === 'MONTHLY') d.setMonth(d.getMonth() + iv);
-      else if (r.FREQ === 'YEARLY') d.setFullYear(d.getFullYear() + iv);
-      else break;
+    const r = e.rrule, iv = +(r.INTERVAL || 1), cnt = r.COUNT ? +r.COUNT : Infinity, res = [], s = e.start, Y = s.getFullYear(), M = s.getMonth(), T = s.getDate();
+    const u = r.UNTIL ? dt(r.UNTIL) : null, until = u && (u.allDay ? addDays(u.d, 1) - 1 : +u.d);
+    const by = (r.BYDAY || '').split(',').map(x => x.match(/^([+-]?\d+)?(SU|MO|TU|WE|TH|FR|SA)$/)).filter(Boolean).map(m => [+(m[1] || 0), ['SU','MO','TU','WE','TH','FR','SA'].indexOf(m[2])]);
+    const at = (y, m, d) => new Date(y, m, d, s.getHours(), s.getMinutes()), mon = d => (d + 6) % 7;
+    const period = n => {   // alle Termine der n-ten Wiederholung, aufsteigend
+      if (r.FREQ === 'DAILY') return [at(Y, M, T + n * iv)].filter(d => !by.length || by.some(b => b[1] === d.getDay()));
+      if (r.FREQ === 'WEEKLY') return (by.length ? by.map(b => mon(b[1])).sort() : [mon(s.getDay())]).map(w => at(Y, M, T - mon(s.getDay()) + n * iv * 7 + w));
+      if (r.FREQ === 'YEARLY') return [at(Y + n * iv, M, T)];
+      const m = M + n * iv, len = new Date(Y, m + 1, 0).getDate(), all = [...Array(len)].map((_, k) => at(Y, m, k + 1));   // MONTHLY
+      const md = r.BYMONTHDAY ? r.BYMONTHDAY.split(',').map(x => +x < 0 ? len + 1 + +x : +x) : by.length ? null : [T];
+      const L = all.filter((d, k) => (!md || md.includes(k + 1)) && (!by.length || by.some(([nth, w]) => w === d.getDay() && (!nth || nth === Math.floor(k / 7) + 1 || nth === -Math.floor((len - 1 - k) / 7) - 1))));
+      return r.BYSETPOS ? r.BYSETPOS.split(',').map(x => L.at(+x < 0 ? +x : x - 1)).filter(Boolean) : L;
+    };
+    if (!['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'].includes(r.FREQ)) return e.start >= from && e.start < to ? [e.start] : [];
+    for (let n = 0, c = 0; n < 20000; n++) for (const d of period(n)) {
+      if (d < s) continue;
+      if (d >= to || c++ >= cnt || (until && d > until)) return res;
+      if (d >= from && !e.ex?.includes(+d) && !moved.has(e.uid + '|' + +d)) res.push(d);
     }
     return res;
   };
+  const evs = [], moved = new Set();   // moved: einzeln verschobene oder abgesagte Termine einer Serie
   for (const l of lines) {
     if (l === 'BEGIN:VEVENT') { ev = {}; continue; }
-    if (l === 'END:VEVENT') { if (ev?.start) expand(ev).forEach(s => out.push({start: s, last: ev.end > ev.start ? new Date(+s + (ev.end - ev.start) - 1) : s, end: ev.end && !ev.allDay ? new Date(+s + (ev.end - ev.start)) : null, allDay: ev.allDay, title: ev.title || '(ohne Titel)', loc: ev.loc, cal, kind: waste ? 'muell' : 'kal'})); ev = null; continue; }
+    if (l === 'END:VEVENT') { if (ev?.start) evs.push(ev); ev = null; continue; }
     if (!ev) continue;
     const m = l.match(/^([A-Z-]+)((?:;[^:]*)?):(.*)$/); if (!m) continue;
     if (m[1] === 'DTSTART') { const r = dt(m[3]); if (r) { ev.start = r.d; ev.allDay = r.allDay; } }
@@ -1708,7 +1723,13 @@ function parseICS(txt, cal, waste, from, to) {
     else if (m[1] === 'SUMMARY') ev.title = val(m[3]);
     else if (m[1] === 'LOCATION') ev.loc = val(m[3]);
     else if (m[1] === 'RRULE') ev.rrule = Object.fromEntries(m[3].split(';').map(x => x.split('=')));
+    else if (m[1] === 'EXDATE') (ev.ex ||= []).push(...m[3].split(',').map(x => +dt(x)?.d));
+    else if (m[1] === 'UID') ev.uid = m[3];
+    else if (m[1] === 'RECURRENCE-ID') ev.rid = +dt(m[3])?.d;
+    else if (m[1] === 'STATUS') ev.off = m[3] === 'CANCELLED';
   }
+  evs.forEach(e => e.rid && moved.add(e.uid + '|' + e.rid));
+  for (const ev of evs) if (!ev.off) expand(ev).forEach(s => out.push({start: s, last: ev.end > ev.start ? new Date(+s + (ev.end - ev.start) - 1) : s, end: ev.end && !ev.allDay ? new Date(+s + (ev.end - ev.start)) : null, allDay: ev.allDay, title: ev.title || '(ohne Titel)', loc: ev.loc, cal, kind: waste ? 'muell' : 'kal'}));
   return out;
 }
 /* Abfuhrkalender als hochgeladene ICS-Datei, im Browser gespeichert */
@@ -1751,7 +1772,7 @@ async function loadEvents() {
   const cals = S.ics.split('\n').map(l => l.split('|').map(s => s.trim())).filter(p => p[1]);
   await Promise.all(cals.map(async ([name, url, flag]) => {
     try {   // weiter zurück und voraus lesen: laufender Urlaub hat schon begonnen, der nächste liegt evtl. hinter der Terminliste
-      const txt = await getText(url.replace(/^webcals?:/i, 'https:'), true); if (!txt.includes('BEGIN:VCALENDAR')) throw new Error('keine Kalenderdatei');
+      const txt = await getText(url.replace(/^webcals?:/i, 'https:'), true, true); if (!txt.includes('BEGIN:VCALENDAR')) throw new Error('keine Kalenderdatei');
       const L = parseICS(txt, name, /m(ü|ue)ll/i.test(flag || ''), addDays(today, -366), addDays(today, 60));
       ev.push(...L.filter(e => e.start >= today && e.start < to));
       calNew[url] = L.filter(e => e.kind === 'kal' && e.last >= today && (OFF_RE.test(e.title) || HO_RE.test(e.title))).map(e => [ymd(e.start), ymd(e.last), e.title]);
@@ -2756,7 +2777,7 @@ $('#dayHO').addEventListener('click', () => {
   save(); touch(); gCache = null; renderDay(); loadCommute(); loadTransit(); buildChecklist(); sendPlan();
 });
 // Systemstatus: alle Hinweise der Quellen an einer Stelle statt verstreuter Meldungen
-const APP_VERSION = '2026-12-26.2';
+const APP_VERSION = '2026-12-26.3';
 $('#appVer').textContent = APP_VERSION;
 const SRC = [['cErr', 'Arbeitsweg', 'commute'], ['tErr', 'S-Bahn', 'transit'], ['wErr', 'Wetter', 'weather'], ['eErr', 'Termine & Kalender', 'events'], ['nErr', 'Nachrichten', 'news'], ['fErr', 'Sprit', 'fuel']];
 function srcIssues() {

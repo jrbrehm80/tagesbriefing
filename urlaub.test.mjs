@@ -1,4 +1,4 @@
-// Selbsttest der Urlaubserkennung:  node urlaub.test.mjs
+// Selbsttest für Urlaub und Kalenderserien:  node urlaub.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const src = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
@@ -32,4 +32,26 @@ const [e] = T.parseICS(ics, 'k', false, new Date(2026, 0, 1), new Date(2027, 1, 
 T.setCal({k: [[T.ymd(e.start), T.ymd(e.last), e.title]]});
 assert.equal(T.freeReason(new Date(2027, 0, 8)), 'Urlaub');    // mitten im mehrtägigen Kalendereintrag
 assert.equal(T.freeReason(new Date(2027, 0, 11)), null);       // DTEND ist exklusiv
+
+// Nach Mitternacht zählt der begonnene Tag
+T.setCal({}); T.S.urlaub = '18.01.2027';
+assert.equal(at(2027, 0, 18, 2), true);
+assert.equal(at(2027, 0, 19, 2), false);
+
+// Serientermine
+const ser = (rule, start = '20270105T090000', more = '', extra = '') => T.parseICS(`BEGIN:VEVENT\nUID:a\nDTSTART:${start}\nSUMMARY:x\nRRULE:${rule}\n${more}\nEND:VEVENT\n${extra}`, 'k', false, new Date(2027, 0, 1), new Date(2027, 3, 1))
+  .map(e => T.ymd(e.start).slice(5)).sort().join(' ');
+assert.equal(ser('FREQ=WEEKLY;BYDAY=TU,TH;COUNT=4'), '01-05 01-07 01-12 01-14');
+assert.equal(ser('FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH;UNTIL=20270121'), '01-07 01-18 01-21');   // UNTIL-Tag zählt mit
+assert.equal(ser('FREQ=WEEKLY;COUNT=2'), '01-05 01-12');
+assert.equal(ser('FREQ=MONTHLY;BYDAY=2TU', '20270112T090000'), '01-12 02-09 03-09');
+assert.equal(ser('FREQ=MONTHLY;BYDAY=-1FR', '20270129T090000'), '01-29 02-26 03-26');
+assert.equal(ser('FREQ=MONTHLY;BYDAY=TU;BYSETPOS=2', '20270112T090000'), '01-12 02-09 03-09');
+assert.equal(ser('FREQ=MONTHLY', '20270131T090000'), '01-31 03-31');
+assert.equal(ser('FREQ=DAILY;UNTIL=20270102', '20100101T090000'), '01-01 01-02');
+assert.equal(ser('FREQ=YEARLY', '20000214'), '02-14');
+assert.equal(ser('FREQ=WEEKLY;COUNT=3', undefined, 'EXDATE:20270112T090000'), '01-05 01-19');
+const one = x => `BEGIN:VEVENT\nUID:a\nRECURRENCE-ID:20270112T090000\nDTSTART:20270113T090000\nSUMMARY:x\n${x}\nEND:VEVENT`;
+assert.equal(ser('FREQ=WEEKLY;COUNT=2', undefined, '', one('')), '01-05 01-13');                 // verschoben
+assert.equal(ser('FREQ=WEEKLY;COUNT=2', undefined, '', one('STATUS:CANCELLED')), '01-05');       // abgesagt
 console.log('ok');
