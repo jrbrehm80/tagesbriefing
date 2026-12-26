@@ -1,4 +1,4 @@
-// Selbsttest für Urlaub und Kalenderserien:  node urlaub.test.mjs
+// Selbsttest für Urlaub, Kalenderserien und Radar-Koordinaten:  node urlaub.test.mjs
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const src = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
@@ -54,4 +54,8 @@ assert.equal(ser('FREQ=WEEKLY;COUNT=3', undefined, 'EXDATE:20270112T090000'), '0
 const one = x => `BEGIN:VEVENT\nUID:a\nRECURRENCE-ID:20270112T090000\nDTSTART:20270113T090000\nSUMMARY:x\n${x}\nEND:VEVENT`;
 assert.equal(ser('FREQ=WEEKLY;COUNT=2', undefined, '', one('')), '01-05 01-13');                 // verschoben
 assert.equal(ser('FREQ=WEEKLY;COUNT=2', undefined, '', one('STATUS:CANCELLED')), '01-05');       // abgesagt
+// Radar: Eckpunkte des DWD-Rasters laut Bright-Sky-Doku
+const radarXY = new Function(cut('const radarXY =', '// Farbe je Zelle') + 'return radarXY')();
+for (const [lat, lon, x, y] of [[55.86208711, 1.463301510, -.5, -.5], [55.84543856, 18.73161645, 1099.5, -.5], [45.68460578, 16.58086935, 1099.5, 1199.5], [45.69642538, 3.566994635, -.5, 1199.5]])
+  radarXY(lat, lon).forEach((v, i) => assert.ok(Math.abs(v - [x, y][i]) < .01, `${lat},${lon}: ${v}`));
 console.log('ok');
